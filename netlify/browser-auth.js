@@ -1,5 +1,6 @@
 import {getUser,getSettings,login,logout,oauthLogin,handleAuthCallback,acceptInvite,updateUser,signup,requestPasswordRecovery} from '@netlify/identity';
 import {canEnter,callbackHash} from './auth-policy.js';
+import {mountHeaderAccount} from '../dist/header-account.js';
 const root=document.createElement('main');root.className='auth-screen';root.innerHTML='<section class="auth-card"><h1>BATTLESTATION</h1><p id="hosting-status" role="status">Loading the board…</p></section>';document.body.replaceChildren(root);
 async function signIn(current,adminOnly=false){
  if(document.querySelector('dialog[data-hosting-login]'))return;
@@ -41,8 +42,7 @@ async function start(){
  try{
  const callback=await handleAuthCallback();if(callback?.type==='invite'||callback?.type==='recovery'){root.querySelector('#hosting-status').textContent='Set your own password to complete this account request.';const form=document.createElement('form');form.innerHTML='<label>New password<input name="password" type="password" autocomplete="new-password" required></label><button class="primary">Set password and sign in</button>';root.querySelector('section').append(form);form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;try{if(callback.type==='invite')await acceptInvite(callback.token,form.elements.password.value);else await updateUser({password:form.elements.password.value});form.elements.password.value='';location.reload();}catch(err){root.querySelector('#hosting-status').textContent=err.message;button.disabled=false;}};return;}
  const current=await getUser(),response=await fetch('/api/session',{cache:'no-store'}),session=await response.json();if(!response.ok)throw Error(session.error||'The board is unavailable.');const shell=await fetch('/app-shell.html',{cache:'no-store'});if(!shell.ok)throw Error('App files could not be loaded. Retry shortly.');document.body.innerHTML=await shell.text();
- const button=document.createElement('button');button.className='secondary';button.textContent=session.publicView?'Sign in to make changes':'Sign out';button.onclick=session.publicView?()=>signIn(current):async()=>{await logout();location.reload();};document.querySelector('.header-actions')?.append(button);
- if(!session.isAdmin){const admin=document.createElement('button');admin.className='secondary';admin.textContent='Admin login';admin.onclick=()=>signIn(current,true);document.querySelector('.header-actions')?.append(admin);}
+ mountHeaderAccount({current,session,onSignIn:()=>signIn(current),onAdminSignIn:()=>signIn(current,true),onSignOut:async()=>{await logout();location.reload();}});
  if(session.publicView||session.role==='viewer'){
   document.body.dataset.publicView='true';const notice=document.createElement('div');notice.className='public-view-notice';notice.innerHTML='<span>View only · Sign in to make changes</span>';const action=document.createElement('button');action.className='secondary';action.textContent='Sign in';action.onclick=()=>signIn(current);notice.append(action);document.querySelector('main').prepend(notice);
   document.addEventListener('click',e=>{if(e.target.closest('[data-advance],[data-block],[data-finish-piece],[data-cots-order],[data-cots-receive],[data-vendor-cart],#bulk-update')){e.preventDefault();e.stopImmediatePropagation();void signIn(current);}},true);

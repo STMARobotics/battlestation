@@ -33,7 +33,7 @@ export function validPartRevisions(parts){
 const revisionEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function revisionControls(p,isAdmin=false){
  const version=partVersion(p);
- return '<div class="revision-controls"><span class="revision-label">V'+version+(p.revisionArchived?' · Previous version':'')+'</span>'+
+ return '<div class="revision-controls"><span class="revision-label">V'+version+'</span>'+(p.revisionArchived?'<span class="revision-state">Read only</span>':'')+
   (p.revisionOf?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.revisionOf)+'">View V'+(version-1)+'</button>':'')+
-  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':isAdmin?'<button type="button" class="revision-create" data-new-revision="'+revisionEsc(p.id)+'">Create V'+(version+1)+'</button>':'')+'</div>';
+  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':isAdmin&&!p.revisionArchived?'<button type="button" class="revision-create" data-new-revision="'+revisionEsc(p.id)+'">Create V'+(version+1)+'</button>':'')+'</div>';
 }

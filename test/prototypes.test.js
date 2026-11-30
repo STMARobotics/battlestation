@@ -5,7 +5,7 @@ import {workspaceApi} from '../worker/workspace-api.js';
 import {normalizeAssignments,validWorkspace} from '../dist/model.js';
 import {projectScope,mergeProject} from '../dist/projects.js';
 import {mergeConcurrent} from '../dist/operations.js';
-import {prototypeValue} from '../dist/prototypes-model.js';
+import {prototypeValue,prototypeMemberAssignment} from '../dist/prototypes-model.js';
 import {prototypeCards} from '../dist/prototypes.js';
 import {publicBoard} from '../server/netlify-api.js';
 
@@ -18,6 +18,21 @@ const shooter=()=>({id:'shooter',projectId:'robot-1',name:'Shooter',status:'Cut 
 const initial=()=>normalizeAssignments({version:1,parts:[],materials:[],cots:[],students:['Ryan','Elliot','Merek'].map(name=>({id:name.toLowerCase(),name,active:true,email:name.toLowerCase()+'@team.test'})),prototypes:[shooter()]});
 const request=(method,body,role='admin')=>new Request('https://team.test/api/workspace',{method,headers:{'Content-Type':'application/json','oai-authenticated-user-id':role,'oai-authenticated-user-email':role+'@team.test'},...(body?{body:JSON.stringify(body)}:{})});
 async function boot(){const env={DB:localDatabase(),ADMIN_EMAILS:'admin@team.test',LEAD_EMAILS:'lead@team.test',VIEWER_EMAILS:'viewer@team.test'};const r=await workspaceApi(request('PUT',{workspace:initial(),baseRevision:0}),env);assert.equal(r.status,200);return {env,data:await r.json()};}
+
+test('inline member entry reuses roster IDs, normalizes new names, and keeps unsaved additions separate',()=>{
+ const roster=initial().students,existing=prototypeMemberAssignment(roster,' RYAN ');assert.equal(existing.memberId,'ryan');assert.equal(existing.students,roster);
+ const added=prototypeMemberAssignment(roster,'  New   Member  ');assert.equal(added.students.length,4);assert.equal(added.students.at(-1).name,'New Member');assert.equal(added.students.at(-1).active,true);assert.equal(roster.length,3);
+ assert.equal(prototypeMemberAssignment(added.students,'new member').memberId,added.memberId);
+ for(const name of ['', ' '.repeat(5),'a'.repeat(101)])assert.throws(()=>prototypeMemberAssignment(roster,name));
+ assert.throws(()=>prototypeMemberAssignment([{id:'old',name:'Old member',active:false}],'Old member'),/inactive/);
+});
+
+test('new members and prototype assignments save together in one admin-only workspace change',async()=>{
+ const {env,data}=await boot(),added=prototypeMemberAssignment(data.workspace.students,'New Member');
+ const w={...data.workspace,students:added.students,prototypes:[...data.workspace.prototypes,{...shooter(),id:'new-prototype',members:['ryan',added.memberId]}]};
+ for(const role of ['member','lead','viewer'])assert.equal((await workspaceApi(request('PUT',{workspace:w,baseRevision:1},role),env)).status,403);
+ const response=await workspaceApi(request('PUT',{workspace:w,baseRevision:1}),env);assert.equal(response.status,200);const saved=await response.json();assert.equal(saved.workspace.students.find(s=>s.id===added.memberId).name,'New Member');assert.deepEqual(saved.workspace.prototypes.find(p=>p.id==='new-prototype').members,['ryan',added.memberId]);assert.ok(saved.workspace.auditLog.some(a=>a.kind==='students'&&a.id===added.memberId));
+});
 
 test('prototype data supports decimal, integer, text and unmeasured values without losing zero',()=>{
  assert.equal(prototypeValue('0','float'),0);assert.equal(prototypeValue('0.125','float'),0.125);assert.equal(prototypeValue('','int'),null);assert.equal(prototypeValue('2','int'),2);assert.equal(prototypeValue(' Grip wheel ','string'),'Grip wheel');

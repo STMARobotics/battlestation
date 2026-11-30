@@ -39,8 +39,9 @@ test('touch handles move cards, while scrolling card content and using controls 
 });
 
 test('read-only, outside, canceled and Escape drags never submit a stage change',()=>{
- for(const reason of ['read-only','outside','pointercancel','Escape']){
+ for(const reason of ['read-only','historical','outside','pointercancel','Escape']){
   const b=board({editable:reason!=='read-only'});try{
+   if(reason==='historical')b.part.revisionArchived=true;
    b.event('pointerdown');b.event('pointermove',{clientX:350});
    if(reason==='outside')b.outside();if(reason==='pointercancel')b.event('pointercancel');if(reason==='Escape')b.event('keydown',{key:'Escape'});
    b.event('pointerup',{clientX:350});assert.equal(b.moves.length,0,reason);assert.equal(b.card.classList.values.has('is-dragging'),false);

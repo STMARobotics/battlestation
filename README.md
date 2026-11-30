@@ -4,7 +4,7 @@ A project management workspace for FRC Team 7028. Manufacturing, Prototyping, an
 
 ## Prototyping workspace
 
-Select **Prototyping** and a project to see a responsive grid of prototype cards. Cards show a freeform status, assigned members, and labeled measurements. Admins create, edit, and remove prototypes, choose members from the student roster, and add up to 50 custom decimal, whole-number, or text fields with optional units. Numeric values can remain blank until measured. Manage the roster in Manufacturing → Admin; assignments use stable student IDs so renaming a student updates their prototype cards.
+Select **Prototyping** and a project to see a responsive grid of prototype cards. Cards show a freeform status, assigned members, and labeled measurements. Admins create, edit, and remove prototypes, choose roster members directly in the editor, or enter a name with **Add & assign**. New members are saved to the roster together with the prototype; canceling discards pending additions. Existing names reuse their roster IDs. Admins can also add up to 50 custom decimal, whole-number, or text fields with optional units. Numeric values can remain blank until measured. Assignments use stable student IDs so renaming a student updates their prototype cards.
 
 Prototypes use the shared workspace, project isolation, conflict resolution, backups, audit log, and removed-record recovery. The server enforces admin-only changes. Public viewers see cards and assigned member names, with no account emails, audit history, or removed prototypes.
 

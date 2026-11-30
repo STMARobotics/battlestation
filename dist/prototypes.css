@@ -1,5 +1,4 @@
 /* Project prototype cards and their admin editor. */
-.prototype-header-action{order:3;margin-left:auto}
 .prototype-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start;gap:20px}
 .prototype-card{background:white;border:1px solid var(--line);border-radius:var(--radius-ui);box-shadow:0 2px 5px #101b4804;padding:24px;min-width:0;overflow-wrap:anywhere}
 .prototype-card-heading{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:18px}
@@ -28,6 +27,10 @@
 [data-prototype-members]{display:flex;flex-wrap:wrap;gap:8px 16px}
 .prototype-member-option{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px}
 .prototype-member-option input{width:18px;height:18px;margin:0}
+.prototype-add-member{display:flex;align-items:end;gap:12px;margin-top:14px}
+.prototype-add-member label{display:grid;gap:6px;flex:1;min-width:0;font-size:14px}
+.prototype-add-member input{width:100%;min-width:0;font-size:16px}
+@media(max-width:500px){.prototype-add-member{align-items:stretch;flex-direction:column}.prototype-add-member button{align-self:start}}
 .prototype-fields-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .prototype-fields-heading h3{font-size:17px;margin:0}
 .prototype-fields-help{font-size:13px;color:var(--muted);margin:10px 0 16px}
@@ -52,5 +55,5 @@
 .design-review p{font-size:15px;line-height:1.65;white-space:pre-wrap;color:#263654}
 [data-design-error]:not(:empty){font-size:14px;margin-top:16px}
 @media(min-width:1700px){.prototype-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:650px){.prototype-header-action{order:1}.prototype-grid{gap:16px}.prototype-card{padding:20px}.prototype-field{padding:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:12px 8px}.prototype-optional{display:none}}
+@media(max-width:650px){.prototype-grid{gap:16px}.prototype-card{padding:20px}.prototype-field{padding:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:12px 8px}.prototype-optional{display:none}}
 @media(max-width:400px){.prototype-card{padding:16px}}

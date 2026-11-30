@@ -1,5 +1,18 @@
 export const PROTOTYPE_TYPES=['float','int','string'];
 
+export function prototypeMemberAssignment(students,rawName){
+ const name=String(rawName??'').trim().replace(/\s+/g,' ');
+ if(!name||name.length>100)throw Error('Enter a member name up to 100 characters.');
+ const existing=students.find(s=>s.name.trim().replace(/\s+/g,' ').toLowerCase()===name.toLowerCase());
+ if(existing){
+  if(!existing.active)throw Error('This member is inactive. Restore them in Admin before assigning them.');
+  return {students,memberId:existing.id};
+ }
+ if(students.length>=500)throw Error('The student roster is full. Use an existing member.');
+ const student={id:crypto.randomUUID(),name,active:true};
+ return {students:[...students,student],memberId:student.id};
+}
+
 export function prototypeValue(raw,type){
  if(!PROTOTYPE_TYPES.includes(type))throw Error('Choose a data type.');
  const text=String(raw??'').trim();
