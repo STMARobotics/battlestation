@@ -14,4 +14,4 @@ export function cleanWorkspace(workspace){
  const changed=removedParts>0||removedMaterials>0||clearedSubsystems>0||workspace.demo===true;
  return {workspace:changed?{...workspace,demo:false,parts,materials}:workspace,changed,removedParts,removedMaterials,clearedSubsystems};
 }
-export const emptyWorkspace=()=>({version:1,demo:false,parts:[],materials:[],cots:[]});
+export const emptyWorkspace=()=>({version:1,demo:false,parts:[],materials:[],cots:[],prototypes:[],designs:[]});

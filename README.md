@@ -1,6 +1,18 @@
-# Team 7028 project dashboards
+# BattleStation
 
-A project management workspace for FRC Team 7028. Manufacturing is implemented; Prototyping, Design, Assembly, and Programming show Under construction. The dashboard selector stays in the top-left header, including Shop mode. The Netlify host installs the dependencies listed in package.json.
+A project management workspace for FRC Team 7028. Manufacturing, Prototyping, and Design are implemented; Assembly and Programming show Under construction. The dashboard selector stays in the top-left header, including Shop mode. The Netlify host installs the dependencies listed in package.json.
+
+## Prototyping workspace
+
+Select **Prototyping** and a project to see a responsive grid of prototype cards. Cards show a freeform status, assigned members, and labeled measurements. Admins create, edit, and remove prototypes, choose members from the student roster, and add up to 50 custom decimal, whole-number, or text fields with optional units. Numeric values can remain blank until measured. Manage the roster in Manufacturing → Admin; assignments use stable student IDs so renaming a student updates their prototype cards.
+
+Prototypes use the shared workspace, project isolation, conflict resolution, backups, audit log, and removed-record recovery. The server enforces admin-only changes. Public viewers see cards and assigned member names, with no account emails, audit history, or removed prototypes.
+
+## Design workspace
+
+Select **Design** and a project for the same card grid as Prototyping. Admins use **Add Subsystem** in the top header to create cards with a subsystem name, HTTP/HTTPS CAD link, one responsible roster member, and paragraph review notes with the last-review date. New review notes default to today's Chicago date; admins can set the actual review date. Editing other fields preserves the review date. Unlinked CAD, unassigned responsibility, and unreviewed designs have clear empty states.
+
+Design cards use shared storage, project isolation, backups, edit-conflict resolution, audit history, and removed-record recovery. Only admins can create, edit, or remove them, enforced by the server. Public cards include the entered CAD link, responsible member name, and review notes, without account emails or internal audit/recovery metadata.
 
 ## Run locally
 

@@ -1,6 +1,6 @@
 import {getUser,getSettings,login,logout,oauthLogin,handleAuthCallback,acceptInvite,updateUser,signup,requestPasswordRecovery} from '@netlify/identity';
 import {canEnter,callbackHash} from './auth-policy.js';
-const root=document.createElement('main');root.className='auth-screen';root.innerHTML='<section class="auth-card"><span class="team-number">7028</span><h1>Manufacturing</h1><p id="hosting-status" role="status">Loading the board…</p></section>';document.body.replaceChildren(root);
+const root=document.createElement('main');root.className='auth-screen';root.innerHTML='<section class="auth-card"><h1>BATTLESTATION</h1><p id="hosting-status" role="status">Loading the board…</p></section>';document.body.replaceChildren(root);
 async function signIn(current,adminOnly=false){
  if(document.querySelector('dialog[data-hosting-login]'))return;
  const dialog=document.createElement('dialog');dialog.className='auth-card';dialog.innerHTML='<div class="dialog-heading"><h2>Sign in to make changes</h2><button type="button" class="icon-button" aria-label="Close sign in">×</button></div><p class="auth-message" role="status">The board is available without signing in. Editing requires an approved team account.</p><div class="auth-actions"></div>';document.body.append(dialog);dialog.querySelector('.icon-button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();const say=text=>dialog.querySelector('.auth-message').textContent=text;

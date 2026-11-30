@@ -13,7 +13,7 @@ test('Netlify builds a working root page, dashboard shell and browser modules wi
  const shell=await readFile('netlify-public/app-shell.html','utf8');
  assert.match(shell,/id="dashboard-picker"/);assert.match(shell,/id="project-picker"/);assert.doesNotMatch(shell,/<script/);
  const files=await readdir('netlify-public');
- for(const file of ['app.js','dashboards.js','board-drag.js','cots.js','vendor-logos.js','styles.css'])assert.ok(files.includes(file),file);
+ for(const file of ['app.js','dashboards.js','board-drag.js','cots.js','vendor-logos.js','styles.css','prototypes.js','prototypes-model.js','prototypes.css','design.js','design-model.js','branding.css'])assert.ok(files.includes(file),file);
  assert.ok(!files.includes('server'));assert.ok(!files.some(f=>f.startsWith('.env')));
  assert.match(await readFile('netlify/functions/api.mjs','utf8'),/createNetlifyApi/);
 });

@@ -1,0 +1,10 @@
+/* BattleStation identity across dashboards, shop mode, and account screens. */
+:root{--radius-ui:2px}
+h1,.prototype-card-heading h2,.prototype-empty h2,.shop-card .part-name,.vendor-order .vendor-heading,.project-tile h2{font-family:"Teko","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:600;letter-spacing:.03em;line-height:1.1}
+.prototype-card-heading h2{font-size:28px}
+.shop-card .part-name{font-size:20px}
+.vendor-order .vendor-heading strong{font-size:22px}
+.app-header .brand{order:0;flex:none;margin:0;font-family:"Teko","Arial Narrow",sans-serif;font-size:34px;font-weight:600;line-height:1;text-transform:uppercase;letter-spacing:.045em;color:var(--navy)}
+.app-header .dashboard-control{order:1}
+@media(max-width:1100px){.app-header nav[aria-label="Manufacturing navigation"]{order:4;flex-basis:100%;width:100%}}
+@media(max-width:760px){.app-header .brand{flex:0 0 100%;font-size:32px}}

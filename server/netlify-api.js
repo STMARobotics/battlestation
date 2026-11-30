@@ -7,9 +7,12 @@ import {postgresWorkspaceDatabase} from './netlify-database.js';
 const emails=value=>String(value||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
 export function publicBoard(w){
  const projects=w.projects.filter(p=>!p.archived),active=new Set(projects.map(p=>p.id));
+ const prototypes=(w.prototypes||[]).filter(p=>active.has(p.projectId)).map(p=>({id:p.id,projectId:p.projectId,name:p.name,status:p.status,members:p.members,fields:p.fields.map(f=>({id:f.id,label:f.label,type:f.type,unit:f.unit,value:f.value}))}));
+ const designs=(w.designs||[]).filter(d=>active.has(d.projectId)).map(d=>({id:d.id,projectId:d.projectId,name:d.name,cad:d.cad,responsibleId:d.responsibleId,reviewNotes:d.reviewNotes,lastReview:d.lastReview}));
+ const cardMembers=new Set([...prototypes.flatMap(p=>p.members),...designs.map(d=>d.responsibleId).filter(Boolean)]);
  const partFields=['id','projectId','name','number','subsystem','material','color','process','quantity','completedQty','acceptedQty','spareTarget','reworkQty','scrapQty','owner','assignedTo','priority','due','status','readiness','blocked','blockReason','blockOwner','blockNext','blockDate','blockExpected','location','revision','sourceMissing','revisionNumber','revisionFamilyId','revisionOf','revisionArchived','supersededBy'];
  const cotsFields=['id','projectId','name','number','vendor','needed','ordered','received','stock','allocated','packSize','location','subsystem','url','eta'];
- return {version:1,schemaVersion:2,demo:false,projects,students:[],materials:[],onshapeProjectId:'',
+ return {version:1,schemaVersion:2,demo:false,projects,prototypes,designs,students:w.students.filter(s=>cardMembers.has(s.id)).map(s=>({id:s.id,name:s.name,active:s.active})),materials:[],onshapeProjectId:'',
   parts:w.parts.filter(p=>active.has(p.projectId)).map(p=>({...Object.fromEntries(partFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),notes:'',cad:'',instructions:'',history:[],...(p.approval?{approval:{status:p.approval.status,reviewedBy:'Admin',...(p.approval.reviewedAt?{reviewedAt:p.approval.reviewedAt}:{})}}:{})})),
   cots:w.cots.filter(p=>active.has(p.projectId)).map(p=>({...Object.fromEntries(cotsFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),reference:'',notes:''}))};
 }

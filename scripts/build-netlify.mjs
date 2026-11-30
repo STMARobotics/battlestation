@@ -9,7 +9,7 @@ for(const file of await readdir('dist'))if(/\.(js|css|html)$/.test(file))await c
 let html=await readFile(output+'/index.html','utf8');
 const body=html.match(/<body>([\s\S]*)<\/body>/)[1].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
 await writeFile(output+'/app-shell.html',body);
-html=html.replace(/<body>[\s\S]*<\/body>/,'<body><noscript>Enable JavaScript to sign in to the 7028 workspace.</noscript><script type="module" src="hosting-auth.js"></script></body>');
+html=html.replace(/<body>[\s\S]*<\/body>/,'<body><noscript>Enable JavaScript to use BattleStation.</noscript><script type="module" src="hosting-auth.js"></script></body>');
 await writeFile(output+'/index.html',html);
 await build({entryPoints:['netlify/browser-auth.js'],outfile:output+'/hosting-auth.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true});
 console.log('Built Netlify browser assets. Shared API uses Netlify Functions and Database.');
