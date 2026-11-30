@@ -1,6 +1,6 @@
 import {partColorDot} from './part-colors.js';
 import {mergeOnshapeBom,resolveBomConflict,selectedBom} from './onshape-import.js';
-import {parseTeamPartNumber} from './subsystem-rules.js';
+import {parseTeamPartNumber,projectSubsystemRules} from './subsystem-rules.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function initOnshape({getWorkspace,save,onChanged,onImported=()=>{},toast,enabled=()=>true}){
  const $=s=>document.querySelector(s);let configured=false,busy=false,lastData=null,preview=null,lastConflicts=[],automatic=false;
@@ -58,7 +58,7 @@ export function initOnshape({getWorkspace,save,onChanged,onImported=()=>{},toast
   setBusy(busy);
  }
  function renderSelection(data,requestSource){
-  lastData=data;const allRows=rows(),workspace=getWorkspace(),savedRules=workspace.subsystemRules?.[workspace.onshapeProjectId]||{};
+  lastData=data;const allRows=rows(),workspace=getWorkspace(),savedRules=projectSubsystemRules(workspace,workspace.onshapeProjectId);
   const codes=[...new Set([...Object.keys(savedRules),...data.parts.map(p=>parseTeamPartNumber(p.number)?.subsystemCode).filter(Boolean)])].sort();
   const remembered=preference?.sourceUrl===requestSource?preference.selectedKeys:null;
   $('#onshape-selection').innerHTML='<h3>Select parts to import</h3><div class="import-selection-toolbar"><input id="onshape-part-search" type="search" aria-label="Search BOM rows" placeholder="Search part names or numbers"><button class="secondary" type="button" data-select-all>Select all rows</button><button class="secondary" type="button" data-select-none>Clear selection</button><span id="onshape-selected-count" role="status"></span></div><div class="import-parts-list">'+allRows.map((p,n)=>'<label class="import-part-row" data-row-search="'+esc((p.name+' '+p.number+' '+p.kind).toLowerCase())+'"><input type="checkbox" data-import-row="'+n+'" '+(!remembered||remembered.includes(p.key)?'checked':'')+'><span><strong class="import-row-heading">'+(p.kind==='Manufacturing'?partColorDot(p.color):'')+esc(p.number||p.name)+'</strong><small>'+esc(p.name)+' · '+esc(p.kind)+' · Qty '+p.quantity+'</small></span></label>').join('')+'</div><fieldset class="import-subsystem-rules"><legend>Subsystems by part number</legend><p>7028-26-2-<strong>1</strong>004 → subsystem code <strong>1</strong>. Names are saved for this project and applied to selected manufacturing parts.</p>'+(codes.length?codes.map(code=>'<label>Code '+esc(code)+'<input data-subsystem-code="'+esc(code)+'" maxlength="100" value="'+esc(savedRules[code]||'')+'" placeholder="Subsystem name"></label>').join(''):'<p>No selected BOM part numbers match 7028-YY-robot-####.</p>')+'</fieldset>';
@@ -82,7 +82,7 @@ export function initOnshape({getWorkspace,save,onChanged,onImported=()=>{},toast
   try{
    const query=requestSource?'?'+new URLSearchParams({source:requestSource}):'';
    const data=await json('/api/onshape/parts'+query);
-   if(auto){const chosen=selectedBom(data,preference.selectedKeys);chosen.projectId=preference.projectId;chosen.subsystemRules=getWorkspace().subsystemRules?.[chosen.projectId]||{};const result=await apply(chosen);if(result){showSummary(result);$('#onshape-last-sync').textContent='Import saved to '+(getWorkspace().projects.find(p=>p.id===getWorkspace().onshapeProjectId)?.name||'the BOM destination')+'.';}return;}
+   if(auto){const chosen=selectedBom(data,preference.selectedKeys);chosen.projectId=preference.projectId;chosen.subsystemRules=projectSubsystemRules(getWorkspace(),chosen.projectId);const result=await apply(chosen);if(result){showSummary(result);$('#onshape-last-sync').textContent='Import saved to '+(getWorkspace().projects.find(p=>p.id===getWorkspace().onshapeProjectId)?.name||'the BOM destination')+'.';}return;}
    renderSelection(data,requestSource);
   }catch(err){preview=null;$('#onshape-import').hidden=true;report('Import failed: '+err.message);if(auto)toast('Onshape auto-import failed. Open import for details.');}
   finally{setBusy(false);}

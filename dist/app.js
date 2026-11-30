@@ -1,3 +1,5 @@
+import {initSubsystemAssignments} from './subsystem-ui.js';
+import {subsystemAssignment} from './subsystem-rules.js';
 import {partDetailsFields,readPartDetails} from './part-panel.js';
 import {revisionControls} from './part-revisions.js';
 import {initBoardDrag} from './board-drag.js';
@@ -45,6 +47,7 @@ function render(){
  $('#onshape-target').textContent='BOM destination: '+(workspace.projects.find(p=>p.id===workspace.onshapeProjectId)?.name||'Disconnected');
  const manufacturing=dashboard==='Manufacturing';$('nav').hidden=!manufacturing;$('.header-actions').hidden=!manufacturing;$('.shop-controls').hidden=!manufacturing||!shopMode;
  $('#admin-tools').hidden=!manufacturing||view!=='admin'||!isAdmin;
+ subsystemSettings.render(manufacturing&&view==='parts'&&isAdmin&&!shopMode);
  if(!manufacturing){specialView(dashboard);$('#special-panel').innerHTML='<section class="construction"><span class="construction-mark" aria-hidden="true">⌁</span><h1>'+escape(dashboard)+'</h1><p>Under construction</p></section>';return;}
  if(view==='admin'){renderAdmin();return;}
  if(view==='todo'){specialView('Todo');$('#special-panel').innerHTML=todoTable(workspace,identity);return;}
@@ -71,13 +74,15 @@ function edit(id){if(id&&view!=='cots'){openWork(id);return;}if(!isAdmin){openWo
  $('#dialog-title').textContent=id?'Edit part':'Add part';$('#delete-record').hidden=!id||!!record.revisionFamilyId;
  $('#form-fields').innerHTML=input('name','Part name','text',record.name,'required')+input('number','Part number','text',record.number)+input('subsystem','Subsystem','text',record.subsystem)+input('quantity','Batch quantity','number',record.quantity??1,'min="1" step="1" required')+input('assignedTo','Assigned student (optional)','text',record.assignedTo,'list="student-options"')+select('status','Manufacturing stage',STATUSES,record.status||'Not Started')+select('priority','Priority',['Low','Normal','High'],record.priority||'Normal')+input('completedQty','Parts made','number',completedQuantity({...record,quantity:record.quantity||1})||0,'min="0" step="1" required')+input('material','Material','text',record.material)+'<label>Color<select name="color"><option value="">Not specified</option>'+PART_COLOR_PALETTE.map(c=>'<option value="'+c.value+'" '+(c.value===record.color?'selected':'')+'>'+c.label+'</option>').join('')+'</select></label>'+input('process','Manufacturing process','text',record.process)+input('due','Due date','date',record.due)+input('cad','Drawing / CAD link','url',record.cad)+
  '<fieldset class="full readiness-checklist"><legend>Ready to manufacture</legend><p id="readiness-message">The project manager confirms these checks before moving a part into cutting.</p>'+READINESS_CHECKS.map(([key,label])=>'<label><input type="checkbox" name="'+key+'" '+(record.readiness?.[key]?'checked':'')+'> '+escape(label)+'</label>').join('')+'</fieldset>'+`<label class="full blocked-field"><input name="blocked" type="checkbox" ${record.blocked?'checked':''}> <span>Blocked<small>Add the reason in shop notes.</small></span></label><label class="full">Shop notes<textarea name="notes" rows="3" maxlength="10000">${escape(record.notes||'')}</textarea></label>`+
- (record.history?.length?'<details class="full part-history"><summary>Recent activity</summary><ol>'+record.history.slice(-8).reverse().map(h=>'<li>'+escape(h.label)+'<small>'+escape(h.worker||'Team')+' · '+escape(new Date(h.at).toLocaleString())+'</small></li>').join('')+'</ol></details>':'');$('#form-fields').insertAdjacentHTML('beforeend',operationalFields({quantity:1,completedQty:0,...record},true,true));$('#form-fields').insertAdjacentHTML('beforeend','<datalist id="student-options">'+workspace.students.filter(s=>s.active).map(s=>'<option value="'+escape(s.name)+'">').join('')+'</datalist>');for(const key of ['process','material','subsystem']){const values=[...new Set(state.parts.map(p=>operationalKey(p[key])).filter(Boolean))].sort();$('#form-fields').insertAdjacentHTML('beforeend','<datalist id="'+key+'-options">'+values.map(v=>'<option value="'+escape(v)+'">').join('')+'</datalist>');$('#record-form').elements[key].setAttribute('list',key+'-options');}$('#record-dialog').showModal();
+ (record.history?.length?'<details class="full part-history"><summary>Recent activity</summary><ol>'+record.history.slice(-8).reverse().map(h=>'<li>'+escape(h.label)+'<small>'+escape(h.worker||'Team')+' · '+escape(new Date(h.at).toLocaleString())+'</small></li>').join('')+'</ol></details>':'');$('#form-fields').insertAdjacentHTML('beforeend',operationalFields({quantity:1,completedQty:0,...record},true,true));$('#form-fields').insertAdjacentHTML('beforeend','<datalist id="student-options">'+workspace.students.filter(s=>s.active).map(s=>'<option value="'+escape(s.name)+'">').join('')+'</datalist>');for(const key of ['process','material','subsystem']){const values=[...new Set(state.parts.map(p=>operationalKey(p[key])).filter(Boolean))].sort();$('#form-fields').insertAdjacentHTML('beforeend','<datalist id="'+key+'-options">'+values.map(v=>'<option value="'+escape(v)+'">').join('')+'</datalist>');$('#record-form').elements[key].setAttribute('list',key+'-options');}updateNumberSubsystem($('#record-form'));$('#record-dialog').showModal();
 }
-$('#form-fields').oninput=e=>{const affected={name:['drawingReviewed'],number:['drawingReviewed'],cad:['drawingReviewed'],material:['materialReady','setupReady'],quantity:['materialReady','setupReady'],process:['setupReady']}[e.target.name];for(const key of affected||[])$('#record-form').elements[key].checked=false;};
+function updateNumberSubsystem(form){const field=form.elements.subsystem;if(!field)return;const name=subsystemAssignment(workspace,activeProject,form.elements.number.value);field.readOnly=!!name;field.title=name?'Assigned from this project’s part-number rules':'';if(name)field.value=name;}
+$('#form-fields').oninput=e=>{if(e.target.name==='number')updateNumberSubsystem($('#record-form'));const affected={name:['drawingReviewed'],number:['drawingReviewed'],cad:['drawingReviewed'],material:['materialReady','setupReady'],quantity:['materialReady','setupReady'],process:['setupReady']}[e.target.name];for(const key of affected||[])$('#record-form').elements[key].checked=false;};
 $('#record-form').addEventListener('submit',e=>{
  e.preventDefault();const values=Object.fromEntries(new FormData(e.target));Object.keys(values).forEach(k=>values[k]=values[k].trim());const previous=state.parts.find(p=>p.id===editing);
  const readiness=Object.fromEntries(READINESS_CHECKS.map(([k])=>[k,e.target.elements[k].checked]));for(const [key] of READINESS_CHECKS)delete values[key];
  let part={...previous,...values,id:editing||crypto.randomUUID(),quantity:Number(values.quantity),completedQty:Number(values.completedQty),readiness,blocked:e.target.elements.blocked.checked,owner:values.assignedTo||(previous?.assignedTo?'':previous?.owner||'')};
+ part.subsystem=subsystemAssignment(workspace,activeProject,part.number)||part.subsystem;
  try{part={...part,...readOperationalFields(e.target,part)};for(const k of ['subsystem','process','material']){const key=operationalKey(part[k]);part[k]=state.parts.map(p=>p[k]).find(v=>v?.toLowerCase()===key.toLowerCase())||key;}}catch(err){toast(err.message);return;}if(!validWorkspace({...state,parts:[part]})){toast('Check quantities, required fields and dates. Done pieces cannot exceed the batch.');return;}
  if(part.assignedTo&&!workspace.students.some(s=>s.active&&s.name===part.assignedTo)){toast('Choose an active student for the assignment.');return;}
  const changing=part.status!==(previous?.status||'Not Started');
@@ -138,6 +143,7 @@ try{$('#cleanup-backup').hidden=!localStorage.getItem(STORAGE_KEY+'-before-clean
 $('#backup').onclick=()=>download(JSON.stringify(workspace,null,2),'application/json',`7028-workshop-${today()}.json`);
 $('#restore').onclick=()=>{if(isAdmin)$('#import-file').click();};
 $('#import-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5_000_000)throw Error('Backup must be under 5 MB.');const data=JSON.parse(await file.text());if(!validWorkspace(data))throw Error('This file is not a valid 7028 workspace backup.');localStorage.setItem('frc7028-before-restore',JSON.stringify(workspace));if(await confirmAction(`REPLACE all projects and records with this backup. IDs matching existing records are restored; records absent from the backup are removed and retained in recovery history. Preview: current ${workspace.parts.length} parts / ${workspace.cots.length} COTS; incoming ${data.parts.length} parts, ${data.materials.length} materials, and ${data.cots?.length||0} COTS items? A recovery copy has been saved on this device.`)&&saveWorkspace(normalizeAssignments(data),true)){refreshFilters();render();toast('Workspace restored');}}catch(err){toast(err instanceof SyntaxError?'The file is not valid JSON.':err.message);}e.target.value='';};
+const subsystemSettings=initSubsystemAssignments({root:$('#subsystem-settings'),getWorkspace:()=>workspace,getProject:()=>activeProject,save:next=>shared.saveConfirmed(next),onChanged:()=>{refreshFilters();render();}});
 const cotsController=initCots({canManage:()=>isAdmin,canEdit:()=>accessRole!=='viewer',getWorkspace:()=>state,save,onChanged:()=>{refreshFilters();render();},toast});
 
 $('#vendor-orders').onclick=e=>{const b=e.target.closest('[data-vendor-cart]');if(b)cotsController.cart(b.dataset.vendorCart);};
@@ -218,9 +224,11 @@ function openWork(id){
  '<label>Shop notes<textarea name="notes" maxlength="10000" rows="3">'+escape(p.notes||'')+'</textarea></label>'+
  '<details class="part-more-details" '+(p.blocked?'open':'')+' id="work-production-details"><summary>Production details and history</summary>'+operationalFields(p,canManage)+'</details>';
  for(const el of $('#work-form').querySelectorAll('input,textarea,select,button[type=submit]'))el.disabled=accessRole==='viewer'||!!p.revisionArchived;
+ if(canManage)updateNumberSubsystem($('#work-form'));
  $('#work-dialog').showModal();
 }
 $('#work-fields').oninput=e=>{
+ if(e.target.name==='number')updateNumberSubsystem($('#work-form'));
  const affected={name:['drawingReviewed'],number:['drawingReviewed'],cad:['drawingReviewed'],material:['materialReady','setupReady'],quantity:['materialReady','setupReady'],process:['setupReady']}[e.target.name];
  for(const key of affected||[])$('#work-form').elements[key].checked=false;
  if(e.target.name==='blocked'){$('#work-blocker').hidden=!e.target.checked;if(e.target.checked)$('#work-production-details').open=true;}
@@ -239,6 +247,7 @@ $('#work-form').onsubmit=e=>{
  const form=e.target;
  try{
   let part=isAdmin?readPartDetails(form,current,workspace.students,state.parts):current;
+  if(isAdmin)part={...part,subsystem:subsystemAssignment(workspace,activeProject,part.number)||part.subsystem};
   part={...part,readiness:Object.fromEntries(READINESS_CHECKS.map(([key])=>[key,form.elements[key].checked])),blocked:form.elements.blocked.checked,blockReason:form.elements.blockReason.value.trim(),notes:form.elements.notes.value.trim()};
   part={...part,...readOperationalFields(form,part)};
   if(form.elements.finished&&Number(form.elements.finished.value)!==completedQuantity(current))part=recordCompletion(part,Number(form.elements.finished.value));
