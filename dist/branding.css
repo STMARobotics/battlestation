@@ -16,7 +16,9 @@ h1,.prototype-card-heading h2,.prototype-empty h2,.vendor-order .vendor-heading,
 .part-cad-link{display:inline-flex;align-items:center;gap:10px;margin:0 0 16px}
 /* Shared header: one control height and deliberate rows at smaller widths. */
 .app-header,.shop-mode .app-header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"brand context nav actions";align-items:center;gap:14px;min-height:64px;height:auto;padding:10px 24px}
-.app-header .brand{grid-area:brand;order:initial;flex:none;margin:0;display:block;font-family:"Teko","Arial Narrow",sans-serif;font-size:56px;font-weight:600;height:40px;line-height:40px;text-transform:uppercase;letter-spacing:.035em;color:var(--navy)}
+.app-header .brand{grid-area:brand;order:initial;flex:none;margin:0;display:flex;align-items:center;height:40px;font-family:"Teko","Arial Narrow",sans-serif;font-size:40px;font-weight:600;text-transform:uppercase;letter-spacing:.035em;color:var(--navy)}
+/* Match the visible capital letters to the controls, excluding font leading. */
+.app-header .brand>span{display:block;font-size-adjust:cap-height 1;line-height:1;text-box-trim:trim-both;text-box-edge:cap alphabetic}
 .app-header .header-context{grid-area:context;display:flex;align-items:center;gap:8px;min-width:0}
 .app-header .dashboard-control,.app-header .project-control{display:block;order:initial;flex:0 1 156px;min-width:0;max-width:none;margin:0}
 .app-header .header-context select{width:156px;max-width:100%;min-width:0;height:40px;min-height:40px;margin:0;padding:8px 32px 8px 11px;background-color:#fff;color:#273249;font-size:14px;font-weight:500;line-height:1.2}
