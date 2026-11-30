@@ -23,7 +23,7 @@ test('version labels and creation actions appear only in the popup, and only adm
  const v2=createPartRevision(initial(),'rail',()=> 'rail-v2'),v3=createPartRevision(v2.workspace,'rail-v2',()=> 'rail-v3');
  for(const w of [v2.workspace,v3.workspace]){
   for(const admin of [false,true]){
-   assert.doesNotMatch(shopBoard(w.parts,d=>d,{isAdmin:admin}),/revision-label|revision-controls|data-new-revision|data-revision-link|Previous version/);
+   assert.doesNotMatch(shopBoard(w.parts,d=>d,{isAdmin:admin}),/revision-label|revision-controls|data-new-revision|data-revision-link/);
    assert.doesNotMatch(partsRegister(w.parts,{key:'name',direction:'asc'},admin),/revision-label|revision-controls|data-new-revision|data-revision-link/);
   }
  }
@@ -37,6 +37,7 @@ test('creating a revision retains an active grip on the current card and a visib
  assert.match(current,/class="part-drag-handle" data-drag-handle/);assert.match(current,/data-status="rail-v2"/);assert.doesNotMatch(current,/part-drag-handle" disabled/);
  assert.match(historical,/class="part-drag-handle" disabled/);assert.doesNotMatch(historical,/data-drag-handle|data-status=/);
  assert.match(historical,/is-archived/);assert.doesNotMatch(historical,/is-movable/);assert.doesNotMatch(current,/is-archived/);
+ assert.match(historical,/aria-label="Previous version: Canceled">Canceled<\/span>/);assert.doesNotMatch(current,/>Canceled<\/span>/);
  assert.doesNotMatch(shopBoard(result.workspace.parts,d=>d,{isAdmin:false}),/part-drag-handle/);
 });
 
