@@ -1,6 +1,7 @@
 import {workspaceApi} from '../worker/workspace-api.js';
 import {onshapeSettings,onshapeSourceOptions,readOnshapeParts} from '../worker/onshape-api.js';
 import {wcpProductData} from '../worker/vendors.js';
+import {vendorProductData} from '../dist/vendor-catalog.js';
 import {postgresWorkspaceDatabase} from './netlify-database.js';
 
 const emails=value=>String(value||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
@@ -13,7 +14,7 @@ export function publicBoard(w){
   cots:w.cots.filter(p=>active.has(p.projectId)).map(p=>({...Object.fromEntries(cotsFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),reference:'',notes:''}))};
 }
 export function netlifyNamespace(env){return env.CONTEXT==='production'?'netlify:production':'netlify:preview:'+String(env.BRANCH||'preview').replace(/[^\w/-]/g,'_');}
-export function createNetlifyApi({getUser,getDatabase,getEnv,readBom=readOnshapeParts,readVendor=wcpProductData}){
+export function createNetlifyApi({getUser,getDatabase,getEnv,readBom=readOnshapeParts,readVendor=wcpProductData,readCatalog=vendorProductData}){
  return async request=>{
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
   const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -60,6 +61,11 @@ export function createNetlifyApi({getUser,getDatabase,getEnv,readBom=readOnshape
    if(path==='/api/vendors/wcp/product'){
     if(request.method!=='GET')return reply({error:'Read-only product lookup only.'},405);
     const url=new URL(request.url);return reply(await readVendor(url.searchParams.get('url')||'',fetch,url.searchParams.get('number')||''));
+   }
+   if(path==='/api/vendors/product'){
+    if(request.method!=='GET')return reply({error:'Read-only product lookup only.'},405);
+    const url=new URL(request.url);
+    try{return reply(await readCatalog(url.searchParams.get('vendor')||'',url.searchParams.get('url')||'',url.searchParams.get('number')||''));}catch{return reply({error:'Could not match this vendor product. Check its part number, product link and selected option.'},400);}
    }
    return reply({error:'Not found'},404);
   }catch(error){

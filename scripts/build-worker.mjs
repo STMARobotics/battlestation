@@ -5,7 +5,7 @@ for(const file of await readdir('dist')){if(!/\.(html|js|css)$/.test(file))conti
 const domain=(await Promise.all(['dist/part-revisions.js','dist/subsystem-rules.js','dist/part-colors.js','dist/operations.js','dist/manufacturing.js','dist/cots-model.js','dist/projects.js','dist/model.js','worker/workspace-api.js'].map(p=>readFile(p,'utf8')))).map(s=>s.replace(/^import .*;\r?\n/gm,'').replaceAll('export ','')).join('\n');
 const shared=(await readFile('dist/onshape-import.js','utf8')).replace(/^import .*;\r?\n/gm,'').replaceAll('export ','');
 const api=(await readFile('worker/onshape-api.js','utf8')).replace(/^import .*;\r?\n/gm,'').replaceAll('export ','');
-const vendors=(await readFile('dist/wcp-catalog.js','utf8')).replaceAll('export ','');
+const vendors=(await Promise.all(['dist/wcp-catalog.js','dist/vendor-cart.js','dist/vendor-catalog.js'].map(p=>readFile(p,'utf8')))).map(s=>s.replace(/^import .*;\r?\n/gm,'').replaceAll('export ','')).join('\n');
 const worker=(await readFile('worker/index.js','utf8')).replace(/^import .*;\r?\n/gm,'');
 await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});
 await writeFile('dist/server/index.js',`const STATIC_FILES=${JSON.stringify(assets)};\n${domain}\n${shared}\n${api}\n${vendors}\n${worker}`);

@@ -1,6 +1,7 @@
 import {workspaceApi,sessionIdentity} from './workspace-api.js';
 import {onshapeSettings,onshapeSourceOptions,readOnshapeParts} from './onshape-api.js';
 import {wcpProductData} from './vendors.js';
+import {vendorProductData} from '../dist/vendor-catalog.js';
 // The build embeds the existing browser files into this module as STATIC_FILES.
 export default {
  async fetch(request,env){
@@ -10,6 +11,11 @@ export default {
    const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
    if(request.method!=='GET')return Response.json({error:'Method not allowed'},{status:405,headers});
    try{return Response.json(await wcpProductData(url.searchParams.get('url')||'',fetch,url.searchParams.get('number')||''),{headers});}catch(err){const error=/^(WCP |Use a WCP )/.test(err.message)?err.message:'Could not resolve the WCP product. Check its link and part number.';return Response.json({error},{status:400,headers});}
+  }
+  if(url.pathname==='/api/vendors/product'){
+   const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
+   if(request.method!=='GET')return Response.json({error:'Read-only product lookup only.'},{status:405,headers});
+   try{return Response.json(await vendorProductData(url.searchParams.get('vendor')||'',url.searchParams.get('url')||'',url.searchParams.get('number')||''),{headers});}catch{return Response.json({error:'Could not match this vendor product. Check its part number, product link and selected option.'},{status:400,headers});}
   }
   if(url.pathname.startsWith('/api/onshape/')){
    const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
