@@ -47,7 +47,7 @@ function render(){
  $('#onshape-target').textContent='BOM destination: '+(workspace.projects.find(p=>p.id===workspace.onshapeProjectId)?.name||'Disconnected');
  const manufacturing=dashboard==='Manufacturing';$('nav').hidden=!manufacturing;$('.header-actions').hidden=!manufacturing;$('.shop-controls').hidden=!manufacturing||!shopMode;
  $('#admin-tools').hidden=!manufacturing||view!=='admin'||!isAdmin;
- subsystemSettings.render(manufacturing&&view==='parts'&&isAdmin&&!shopMode);
+ subsystemSettings.render(manufacturing&&view==='admin'&&isAdmin&&!shopMode);
  if(!manufacturing){specialView(dashboard);$('#special-panel').innerHTML='<section class="construction"><span class="construction-mark" aria-hidden="true">⌁</span><h1>'+escape(dashboard)+'</h1><p>Under construction</p></section>';return;}
  if(view==='admin'){renderAdmin();return;}
  if(view==='todo'){specialView('Todo');$('#special-panel').innerHTML=todoTable(workspace,identity);return;}
@@ -143,7 +143,7 @@ try{$('#cleanup-backup').hidden=!localStorage.getItem(STORAGE_KEY+'-before-clean
 $('#backup').onclick=()=>download(JSON.stringify(workspace,null,2),'application/json',`7028-workshop-${today()}.json`);
 $('#restore').onclick=()=>{if(isAdmin)$('#import-file').click();};
 $('#import-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5_000_000)throw Error('Backup must be under 5 MB.');const data=JSON.parse(await file.text());if(!validWorkspace(data))throw Error('This file is not a valid 7028 workspace backup.');localStorage.setItem('frc7028-before-restore',JSON.stringify(workspace));if(await confirmAction(`REPLACE all projects and records with this backup. IDs matching existing records are restored; records absent from the backup are removed and retained in recovery history. Preview: current ${workspace.parts.length} parts / ${workspace.cots.length} COTS; incoming ${data.parts.length} parts, ${data.materials.length} materials, and ${data.cots?.length||0} COTS items? A recovery copy has been saved on this device.`)&&saveWorkspace(normalizeAssignments(data),true)){refreshFilters();render();toast('Workspace restored');}}catch(err){toast(err instanceof SyntaxError?'The file is not valid JSON.':err.message);}e.target.value='';};
-const subsystemSettings=initSubsystemAssignments({root:$('#subsystem-settings'),getWorkspace:()=>workspace,getProject:()=>activeProject,save:next=>shared.saveConfirmed(next),onChanged:()=>{refreshFilters();render();}});
+const subsystemSettings=initSubsystemAssignments({root:$('#subsystem-settings'),canManage:()=>isAdmin,getWorkspace:()=>workspace,getProject:()=>activeProject,save:next=>shared.saveConfirmed(next),onChanged:()=>{refreshFilters();render();}});
 const cotsController=initCots({canManage:()=>isAdmin,canEdit:()=>accessRole!=='viewer',getWorkspace:()=>state,save,onChanged:()=>{refreshFilters();render();},toast});
 
 $('#vendor-orders').onclick=e=>{const b=e.target.closest('[data-vendor-cart]');if(b)cotsController.cart(b.dataset.vendorCart);};
@@ -180,13 +180,15 @@ $('#clear-workspace').onclick=async()=>{if(await confirmAction('Clear all parts,
 $('#home').onclick=e=>{e.preventDefault();switchView('parts');};
 function specialView(title){$('#record-count').hidden=true;$('#page-title').textContent=title;$('#special-panel').hidden=false;$('.content-panel').hidden=true;$('#board-summary').hidden=true;$('#vendor-orders').hidden=true;$('#add-record').hidden=true;$('#result-count').textContent='';}
 function renderAdmin(){
+ document.body.append($('#admin-tools'),$('#subsystem-settings'));
  specialView('Admin');if(!isAdmin){$('#special-panel').textContent='Admin access is required.';return;}
  // Keep real tool elements (and their listeners) while the Admin sections re-render.
- document.body.append($('#admin-tools'));
  $('#special-panel').innerHTML=`<section class="admin-section"><h2>Students</h2><form id="student-form" class="project-create"><label>Student name<input name="name" maxlength="100" required></label><label>Account email (optional)<input name="email" type="email" maxlength="254"></label><button class="primary">Add student</button></form><div class="admin-parts">${workspace.students.map(s=>`<div class="student-row"><strong>${escape(s.name)}${s.active?'':' (removed)'}<small>${escape(s.email||'No account linked')}</small></strong><button class="secondary" data-student-rename="${escape(s.id)}">Rename</button><button class="secondary" data-student-email="${escape(s.id)}">Link account</button><button class="secondary" data-student-toggle="${escape(s.id)}">${s.active?'Remove':'Restore'}</button></div>`).join('')}</div><p class="helper">Link a student’s sign-in email to show their assignments in Todo.</p></section>
  <section class="admin-section"><h2>Projects</h2><div class="admin-parts">${workspace.projects.map(p=>`<div class="student-row"><strong>${escape(p.name)} · ${p.year}${p.archived?' (removed)':''}</strong><button class="secondary" data-edit-project="${escape(p.id)}">Edit</button><button class="secondary" data-archive-project="${escape(p.id)}">${p.archived?'Restore':'Remove'}</button></div>`).join('')}</div><button class="secondary" data-new-project>New Project</button><label>BOM destination<select id="bom-project-setting"><option value="">Disconnected</option>${workspace.projects.filter(p=>!p.archived).map(p=>`<option value="${escape(p.id)}" ${p.id===workspace.onshapeProjectId?'selected':''}>${escape(p.name)} · ${p.year}</option>`).join('')}</select></label></section>
+ <section class="admin-section" id="admin-subsystem-host"></section>
  <section class="admin-section" id="admin-tools-host"><h2>Tools and data</h2></section>
  <section class="admin-section"><h2>Activity and recovery</h2><details><summary>Recent team activity</summary>${[...(workspace.auditLog||[])].slice(-100).reverse().map(a=>`<details><summary>${escape(a.name)} · ${escape(a.actor)} · ${escape(a.at)}</summary><pre>${escape(JSON.stringify(a.changes,null,2))}</pre></details>`).join('')}</details><details><summary>Removed records</summary>${(workspace.recordTombstones||[]).map((t,n)=>`<p>${escape(t.record.name)} <button class="secondary" data-recover-id="${n}">Restore record</button></p>`).join('')}</details></section>`;
+ $('#admin-subsystem-host').append($('#subsystem-settings'));
  $('#admin-tools-host').append($('#admin-tools'));$('#admin-tools').hidden=false;
  $('#student-form').onsubmit=e=>{e.preventDefault();const name=e.target.elements.name.value.trim(),email=e.target.elements.email.value.trim().toLowerCase();if(workspace.students.some(s=>s.name.toLowerCase()===name.toLowerCase()||email&&s.email===email)){toast('This student or account already exists.');return;}if(saveWorkspace({...workspace,students:[...workspace.students,{id:crypto.randomUUID(),name,email,active:true}]}))renderAdmin();};
  $('#bom-project-setting').onchange=e=>{if(saveWorkspace({...workspace,onshapeProjectId:e.target.value}))toast('BOM destination updated');};

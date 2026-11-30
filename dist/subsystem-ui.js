@@ -1,9 +1,9 @@
 import {assignProjectSubsystems,parseTeamPartNumber,projectSubsystemRules} from './subsystem-rules.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function initSubsystemAssignments({root,getWorkspace,getProject,save,onChanged}){
+export function initSubsystemAssignments({root,getWorkspace,getProject,save,onChanged,canManage=()=>false}){
  let project='',dirty=false,busy=false,visible=false,baseline={},fingerprint='';
  const readRules=()=>Object.fromEntries([...root.querySelectorAll('[data-assignment-code]')].map(el=>[el.dataset.assignmentCode,el.value.trim()]).filter(([,name])=>name));
- function message(text){root.querySelector('[data-assignment-message]').textContent=text;}
+ function message(text){const target=root.querySelector('[data-assignment-message]');if(target)target.textContent=text;}
  function preview(){
   try{const count=assignProjectSubsystems(getWorkspace(),project,readRules()).changed;message(count+' part card'+(count===1?'':'s')+' will be updated. Future BOM imports use these assignments.');}catch(err){message(err.message);}
  }
@@ -17,6 +17,7 @@ export function initSubsystemAssignments({root,getWorkspace,getProject,save,onCh
   preview();
  }
  function render(show){
+  if(!canManage()){root.hidden=true;root.innerHTML='';root.open=false;project='';dirty=false;fingerprint='';visible=false;return;}
   visible=show;root.hidden=!show;if(!show)return;
   if(busy){if(project!==getProject())root.hidden=true;return;}
   const w=getWorkspace(),id=getProject(),rules=projectSubsystemRules(w,id);
@@ -25,9 +26,9 @@ export function initSubsystemAssignments({root,getWorkspace,getProject,save,onCh
   if(project!==id){dirty=false;root.open=false;}
   project=id;baseline=structuredClone(w.subsystemRules?.[id]||{});fingerprint=key;paint(rules);
  }
- root.oninput=e=>{if(e.target.matches('[data-assignment-code]')){dirty=true;preview();}};
+ root.oninput=e=>{if(!canManage())return;if(e.target.matches('[data-assignment-code]')){dirty=true;preview();}};
  root.onsubmit=async e=>{
-  e.preventDefault();if(busy)return;
+  e.preventDefault();if(!canManage()){render(false);return;}if(busy)return;
   const w=getWorkspace(),id=project;
   if(JSON.stringify(w.subsystemRules?.[id]||{})!==JSON.stringify(baseline)){message('Assignments changed on another screen. Refresh the app to review the latest rules before saving.');return;}
   const rules=readRules();let result;
