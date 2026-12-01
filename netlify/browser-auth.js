@@ -2,11 +2,10 @@ import {getUser,getSettings,login,logout,oauthLogin,handleAuthCallback,acceptInv
 import {canEnter,callbackHash} from './auth-policy.js';
 import {mountHeaderAccount} from '../dist/header-account.js';
 const root=document.createElement('main');root.className='auth-screen';root.innerHTML='<section class="auth-card"><h1>BATTLESTATION</h1><p id="hosting-status" role="status">Loading the board…</p></section>';document.body.replaceChildren(root);
-async function signIn(current,adminOnly=false){
+async function signIn(current){
  if(document.querySelector('dialog[data-hosting-login]'))return;
  const dialog=document.createElement('dialog');dialog.className='auth-card';dialog.innerHTML='<div class="dialog-heading"><h2>Sign in to make changes</h2><button type="button" class="icon-button" aria-label="Close sign in">×</button></div><p class="auth-message" role="status">The board is available without signing in. Editing requires an approved team account.</p><div class="auth-actions"></div>';document.body.append(dialog);dialog.querySelector('.icon-button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();const say=text=>dialog.querySelector('.auth-message').textContent=text;
  dialog.dataset.hostingLogin='true';
- if(adminOnly){dialog.querySelector('h2').textContent='Admin login';say('Sign in to manage projects, students and finished-part reviews.');}
  try{
   const settings=await getSettings(),actions=dialog.querySelector('.auth-actions');
   actions.innerHTML=(settings.providers.google?'<button class="primary" data-google>Continue with Google</button>':'')+'<form data-login><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form><button class="secondary" data-recovery>Forgot password?</button>'+(current?'<button class="secondary" data-signout>Use another account</button>':'')+'<details class="account-setup"><summary>First time? Set up your account</summary><p>Account creation does not grant access. Your email must also be approved by an admin.</p>'+(!settings.disableSignup?'<form data-signup><label>Email<input name="email" type="email" autocomplete="username" required></label><label>New password<input name="password" type="password" autocomplete="new-password" required></label><button class="secondary">Create account</button></form>':'<p>Ask an admin for an account invitation.</p>')+'<p>If your email link opens the main site instead of this preview, paste the complete link here.</p><form data-callback><label>Account email link<input name="link" type="url" autocomplete="off" required></label><button class="secondary">Continue account setup</button></form></details>';
@@ -18,10 +17,10 @@ async function signIn(current,adminOnly=false){
     await login(e.target.elements.email.value,e.target.elements.password.value);
     e.target.elements.password.value='';
     const r=await fetch('/api/session',{cache:'no-store'}),session=await r.json();
-    if(!r.ok||!canEnter(session,adminOnly)){
-     await logout();throw Error(adminOnly?'This account does not have admin access.':'This account is not approved to make changes.');
+    if(!r.ok||!canEnter(session)){
+     await logout();throw Error('This account is not approved to make changes.');
     }
-    if(adminOnly)location.assign('/?admin=1');else location.reload();
+    location.reload();
    }catch(err){say(err.message);button.disabled=false;}
   };
   actions.querySelector('[data-signup]')?.addEventListener('submit',async e=>{
@@ -35,14 +34,14 @@ async function signIn(current,adminOnly=false){
    try{await requestPasswordRecovery(field.value);say('If an account exists, a password reset link has been sent.');}
    catch(err){say(err.message);}finally{e.target.disabled=false;}
   };
-  actions.querySelector('[data-callback]').onsubmit=e=>{e.preventDefault();try{location.assign('/?admin='+(adminOnly?'1':'0')+callbackHash(e.target.elements.link.value));}catch(err){say(err.message);}};
+  actions.querySelector('[data-callback]').onsubmit=e=>{e.preventDefault();try{location.assign('/'+callbackHash(e.target.elements.link.value));}catch(err){say(err.message);}};
  }catch(err){say('Sign-in is not configured yet. The board remains available.');}
 }
 async function start(){
  try{
  const callback=await handleAuthCallback();if(callback?.type==='invite'||callback?.type==='recovery'){root.querySelector('#hosting-status').textContent='Set your own password to complete this account request.';const form=document.createElement('form');form.innerHTML='<label>New password<input name="password" type="password" autocomplete="new-password" required></label><button class="primary">Set password and sign in</button>';root.querySelector('section').append(form);form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;try{if(callback.type==='invite')await acceptInvite(callback.token,form.elements.password.value);else await updateUser({password:form.elements.password.value});form.elements.password.value='';location.reload();}catch(err){root.querySelector('#hosting-status').textContent=err.message;button.disabled=false;}};return;}
  const current=await getUser(),response=await fetch('/api/session',{cache:'no-store'}),session=await response.json();if(!response.ok)throw Error(session.error||'The board is unavailable.');const shell=await fetch('/app-shell.html',{cache:'no-store'});if(!shell.ok)throw Error('App files could not be loaded. Retry shortly.');document.body.innerHTML=await shell.text();
- mountHeaderAccount({current,session,onSignIn:()=>signIn(current),onAdminSignIn:()=>signIn(current,true),onSignOut:async()=>{await logout();location.reload();}});
+ mountHeaderAccount({current,onSignIn:()=>signIn(current),onSignOut:async()=>{await logout();location.reload();}});
  if(session.publicView||session.role==='viewer'){
   document.body.dataset.publicView='true';const notice=document.createElement('div');notice.className='public-view-notice';notice.innerHTML='<span>View only · Sign in to make changes</span>';const action=document.createElement('button');action.className='secondary';action.textContent='Sign in';action.onclick=()=>signIn(current);notice.append(action);document.querySelector('main').prepend(notice);
   document.addEventListener('click',e=>{if(e.target.closest('[data-advance],[data-block],[data-finish-piece],[data-cots-order],[data-cots-receive],[data-vendor-cart],#bulk-update')){e.preventDefault();e.stopImmediatePropagation();void signIn(current);}},true);
@@ -51,7 +50,7 @@ async function start(){
  await import('./app.js');
  if(new URLSearchParams(location.search).get('admin')==='1'){
   if(session.isAdmin){const openAdmin=()=>{const tab=document.getElementById('admin-tab');if(tab&&!tab.hidden){tab.click();observer.disconnect();}};const observer=new MutationObserver(openAdmin);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});openAdmin();}
-  else await signIn(current,true);
+  else if(!current)await signIn(current);
  }
  }catch(err){document.body.replaceChildren(root);root.querySelector('#hosting-status').textContent=err.message;}
 }

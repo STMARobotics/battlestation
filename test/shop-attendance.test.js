@@ -68,10 +68,10 @@ test('admin shop station requests a present student’s next stage, with attribu
  // A student may leave the shop before an admin reviews the completed request.
  env.PUNCHER.presence=async()=>({...presence(),presentStudentIds:[]});response=await workspaceApi(req('/api/moves/review',{id:'rail',requestId:p.moveRequest.id,decision:'approve',baseRevision:pending.revision}),env);assert.equal(response.status,200,await response.clone().text());assert.equal((await response.json()).workspace.parts[0].status,'Cutting');
 });
-test('shop actions reject forged students, absent/stale attendance, unlinked accounts and duplicate or out-of-order moves',async()=>{
+test('shop actions reject inactive students, absent or stale attendance and duplicate or out-of-order moves',async()=>{
  const {env,data}=await boot(),body={id:'rail',to:'Cutting',studentId:'alex',snapshot:moveSnapshot(data.workspace.parts[0]),baseRevision:data.revision};
  assert.equal((await workspaceApi(req('/api/shop/moves',body),env)).status,503);env.PUNCHER={presence:async()=>({...presence(),presentStudentIds:[]})};assert.equal((await workspaceApi(req('/api/shop/moves',body),env)).status,409);
- env.PUNCHER.presence=async()=>({...presence(),validUntil:now});assert.equal((await workspaceApi(req('/api/shop/moves',body),env)).status,409);env.PUNCHER.presence=async()=>presence();assert.equal((await workspaceApi(req('/api/shop/moves',body,'beth@test.local'),env)).status,403);
+ env.PUNCHER.presence=async()=>({...presence(),validUntil:now});assert.equal((await workspaceApi(req('/api/shop/moves',body),env)).status,409);env.PUNCHER.presence=async()=>presence();assert.equal((await workspaceApi(req('/api/shop/moves',{...body,studentId:'missing'},'beth@test.local'),env)).status,403);
  assert.equal((await workspaceApi(req('/api/shop/moves',{...body,to:'Done'}),env)).status,400);
  const pending=await (await workspaceApi(req('/api/shop/moves',body,'alex@test.local'),env)).json();assert.equal(pending.workspace.parts[0].moveRequest.delegated,undefined);assert.equal((await workspaceApi(req('/api/shop/moves',{...body,baseRevision:pending.revision}),env)).status,409);
 });
@@ -80,4 +80,14 @@ test('hosted adapter preserves server identity and queues shop moves using only 
  const {env,data}=await boot();const api=createHostedApi({getEnv:()=>env,getWorkspaceDatabase:()=>env.DB,getUser:async()=>({id:'verified-admin',email:'admin@test.local',roles:[]}),getAttendance:()=>({presence:async()=>presence(),members:async()=>[{id:'google-alex',name:'Alex'}]})});
  assert.equal((await api(req('/api/attendance'))).status,200);assert.equal((await api(req('/api/attendance/members'))).status,200);
  const body={id:'rail',studentId:'alex',to:'Cutting',snapshot:moveSnapshot(data.workspace.parts[0]),baseRevision:data.revision};const r=await api(req('/api/shop/moves',body,'forged@test.local'));assert.equal(r.status,200,await r.clone().text());const p=(await r.json()).workspace.parts[0];assert.equal(p.moveRequest.requestedBy,'admin@test.local');assert.equal(p.status,'Not Started');
+});
+test('shop teammates can advance another present student while ordinary mode stays restricted and approval retains both identities',async()=>{
+ const {env,data}=await boot();env.PUNCHER={presence:async()=>presence()};
+ const body={id:'rail',studentId:'alex',to:'Cutting',snapshot:moveSnapshot(data.workspace.parts[0]),baseRevision:data.revision,delegated:true};
+ assert.equal((await workspaceApi(req('/api/moves',body,'beth@test.local'),env)).status,403);
+ env.VIEWER_EMAILS='beth@test.local';assert.equal((await workspaceApi(req('/api/shop/moves',body,'beth@test.local'),env)).status,403);delete env.VIEWER_EMAILS;
+ let r=await workspaceApi(req('/api/shop/moves',body,'beth@test.local'),env);assert.equal(r.status,200,await r.clone().text());const pending=await r.json(),p=pending.workspace.parts[0];
+ assert.equal(p.moveRequest.worker,'Alex');assert.equal(p.moveRequest.requestedBy,'beth@test.local');assert.equal(p.moveRequest.delegated,true);assert.equal(p.moveRequest.source,'shop');assert.equal(p.assignedTo,'Alex');assert.equal(p.status,'Not Started');
+ assert.equal((await workspaceApi(req('/api/moves/review',{id:p.id,requestId:p.moveRequest.id,decision:'approve',baseRevision:pending.revision},'beth@test.local'),env)).status,403);
+ r=await workspaceApi(req('/api/moves/review',{id:p.id,requestId:p.moveRequest.id,decision:'approve',baseRevision:pending.revision}),env);assert.equal(r.status,200);const approved=(await r.json()).workspace.parts[0];assert.equal(approved.status,'Cutting');assert.equal(approved.assignedTo,'Alex');assert.equal(approved.owner,'Alex');
 });

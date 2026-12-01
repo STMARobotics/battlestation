@@ -30,6 +30,9 @@ h1,.prototype-card-heading h2,.prototype-empty h2,.vendor-order .vendor-heading,
 .app-header .header-actions{order:initial;display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0}
 .app-header .header-account-actions{display:flex;align-items:center;flex:none;order:10}
 .app-header .header-account-actions:empty{display:none}
+.account-name{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.4;vertical-align:middle}
+.header-account-actions{gap:8px}
+.shop-buttons .account-name{max-width:190px;color:inherit;font-size:16px}
 .app-header .header-buttons button{order:initial;height:40px;min-height:40px;margin:0;padding:8px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
 @media(max-width:1199px){.app-header:has(nav:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand context actions" "nav nav nav";row-gap:6px}.app-header nav{justify-self:start}.app-header,.shop-mode .app-header{column-gap:12px;padding-inline:18px}}
 @media(max-width:760px){.app-header,.shop-mode .app-header,.app-header:has(nav:not([hidden])){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "context context" "nav nav";gap:8px 12px;padding:10px 12px}.app-header .brand{min-width:0}.app-header .header-context{width:100%}.app-header .dashboard-control,.app-header .project-control{flex:1 1 0}.app-header .header-context select{width:100%}.app-header nav{width:100%;justify-self:stretch}.app-header nav button{padding-inline:9px}.app-header .header-buttons button{font-size:13px;padding-inline:10px}.app-header:has(.header-actions:not([hidden])>button:nth-child(3)){grid-template-areas:"brand brand" "context context" "nav nav" "actions actions"}.app-header:has(.header-actions:not([hidden])>button:nth-child(3)) .header-buttons{justify-content:flex-start}}

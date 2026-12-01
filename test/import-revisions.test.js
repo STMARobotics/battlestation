@@ -113,7 +113,7 @@ test('an explicit BOM source reads only that assembly with GET, without changing
 
 test('Netlify source picker is admin-only, rejects arbitrary hosts and forwards only the validated source',async()=>{
  const env={ADMIN_EMAILS:'admin@test',ONSHAPE_ACCESS_KEY:'key',ONSHAPE_SECRET_KEY:'secret',ONSHAPE_SOURCE_URLS:JSON.stringify([url('a')])};let calls=0;
- const create=email=>createNetlifyApi({getEnv:()=>env,getDatabase:()=>{throw Error('No database required');},getUser:async()=>({id:'verified',email,roles:['member']}),readBom:async(e,f,options)=>{calls++;assert.equal(options.sourceUrl,url('f'));return {parts:[],cots:[]};}});
+ const create=email=>createNetlifyApi({getEnv:()=>env,getDatabase:()=>({sql:{unsafe:async()=>[]}}),getUser:async()=>({id:'verified',email,roles:['member']}),readBom:async(e,f,options)=>{calls++;assert.equal(options.sourceUrl,url('f'));return {parts:[],cots:[]};}});
  const request=source=>new Request('https://preview.test/api/onshape/parts?'+new URLSearchParams({source}));
  assert.equal((await create('member@test')(request(url('f')))).status,403);
  assert.equal((await create('admin@test')(request('https://evil.example/'))).status,400);assert.equal(calls,0);

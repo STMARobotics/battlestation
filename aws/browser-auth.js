@@ -4,7 +4,7 @@ window.fetch=awsFetch(window.fetch.bind(window),location.origin);
 const root=document.createElement('main');
 root.className='auth-screen';root.innerHTML='<section class="auth-card"><span class="team-number">7028</span><h1>BattleStation</h1><p role="status">Loading the board…</p></section>';
 document.body.replaceChildren(root);
-const signIn=(admin=false)=>location.assign('/api/auth/start'+(admin?'?admin=1':''));
+const signIn=()=>location.assign('/api/auth/start');
 async function start(){
  try{
   const response=await fetch('/api/session',{cache:'no-store'}),session=await response.json();
@@ -12,7 +12,7 @@ async function start(){
   const shell=await fetch('/app-shell.html',{cache:'no-store'});if(!shell.ok)throw Error('The app could not be loaded. Refresh to try again.');
   document.body.innerHTML=await shell.text();
   let button;
-  button=mountHeaderAccount({current:session.email?{id:'signed-in'}:null,session,onSignIn:()=>signIn(),onAdminSignIn:()=>signIn(true),onSignOut:async()=>{button.disabled=true;try{const r=await fetch('/api/auth/logout',{method:'POST'});if(!r.ok)throw Error();location.reload();}catch{button.disabled=false;button.textContent='Retry sign out';}}});
+  button=mountHeaderAccount({current:session.email?{id:'signed-in',email:session.email,name:session.name}:null,onSignIn:()=>signIn(),onSignOut:async()=>{button.disabled=true;try{const r=await fetch('/api/auth/logout',{method:'POST'});if(!r.ok)throw Error();location.reload();}catch{button.disabled=false;button.textContent='Retry sign out';}}});
   if(button&&!session.email)button.textContent='Sign in with Google';
   if(session.publicView||session.role==='viewer'){
    document.body.dataset.publicView='true';

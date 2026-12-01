@@ -1,10 +1,12 @@
+import {updateAccountName} from './header-account.js';
 import {adminOverview} from './admin-overview.js';
 import {initTheme} from './theme.js';
 import {initMachineUi,machineAdminSection} from './machine-ui.js';
 import {machineAvailability,machineBatchFor,batchPartsFor} from './machines.js';
 import {initShopFloor} from './shop-floor.js';
 import {attendanceAdmin} from './attendance-admin.js';
-import {linkedStudent,moveSnapshot} from './stage-requests.js';
+import {adminAccessSettings} from './admin-access.js';
+import {linkedStudent,moveSnapshot,studentForMove} from './stage-requests.js';
 import {initSubsystemAssignments} from './subsystem-ui.js';
 import {initPrototypes} from './prototypes.js';
 import {initDesign} from './design.js';
@@ -55,6 +57,7 @@ const overdue = p => overdueDays(p)>0;
 const dateLabel=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No deadline';
 function baseFiltered(){const term=$('#search').value.trim().toLowerCase();const rows=view==='cots'?state.cots:state.parts;return rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(term)&&(!$('#subsystem-filter').value||(view==='cots'?vendorName(r.vendor):r.subsystem)===$('#subsystem-filter').value)&&(view!=='cots'||!$('#status-filter').value||cotsStatus(r)===$('#status-filter').value));}
 function render(){
+ updateAccountName(workspace,identity);
  // Keep shared Admin controls connected when another dashboard replaces its panel.
  for(const id of ['admin-tools','subsystem-settings']){const node=$('#'+id);if(node&&$('#special-panel').contains(node))document.body.append(node);}
  $('#onshape-target').textContent='BOM destination: '+(workspace.projects.find(p=>p.id===workspace.onshapeProjectId)?.name||'Disconnected');
@@ -79,7 +82,7 @@ function render(){
  $('#board-summary').hidden=view!=='board';if(view==='board')$('#board-summary').innerHTML=productionDashboard(state.parts);
  $('#vendor-orders').hidden=view!=='cots'||!state.cots.length;$('#vendor-orders').innerHTML=view==='cots'?vendorOrders(state.cots):'';
  const rows=filtered();$('#result-count').textContent=`Showing ${rows.length} of ${view==='cots'?state.cots.length:state.parts.length} ${view==='cots'?'COTS parts':'parts'}`;
- if(view==='board'){$('#records').innerHTML=shopBoard(rows,dateLabel,{isAdmin,student:accessRole!=='viewer'?linkedStudent(workspace,identity):null});return;}
+ if(view==='board'){$('#records').innerHTML=shopBoard(rows,dateLabel,{isAdmin,student:accessRole!=='viewer'?linkedStudent(workspace,identity):null,sharedShop:shopMode&&accessRole!=='viewer'});return;}
  if(view==='cots'){$('#records').innerHTML=rows.length?cotsTable(rows):cotsEmptyState(state.cots.length);return;}
  $('#records').innerHTML=rows.length?partsRegister(rows,partSort,isAdmin):emptyResults();
 }
@@ -123,20 +126,20 @@ function moveNotice(p){
 }
 function requestStudentMove(part,to){
  if(accessRole==='viewer'){toast('Sign in to request a move.');return;}
- if(!linkedStudent(workspace,identity)){toast('Ask an admin to link your account in the student roster.');return;}
+ if(!studentForMove(workspace,part,identity,shopMode)){toast(shopMode?'This part needs an active student assignment.':'You can only move your own parts. Unassigned parts can be started by you.');return;}
  if(part.moveRequest){toast('This part already has a move awaiting approval.');render();return;}
  if(to!==STATUSES[STATUSES.indexOf(part.status)+1]){toast('Move to the next stage in order.');render();return;}
  openWork(part.id);
  $('#work-error').textContent='Check the part, then press Request '+to+'. An admin approves the move.';
 }
 async function submitStudentMove(part,to,completedQty){
- try{await shared.requestMove({id:part.id,to,completedQty,snapshot:moveSnapshot(part)});toast('Move requested. Waiting for admin approval.');return true;}
+ try{if(shopMode){const student=studentForMove(workspace,part,identity,true);if(!student)throw Error('This part needs an active student assignment.');const batch=machineBatchFor(workspace,part);if(batch&&['Cutting','Finishing'].includes(to)){await machineController.move(batch.id,to);return true;}await shared.shopMove({id:part.id,studentId:student.id,to,completedQty,snapshot:moveSnapshot(part)});}else await shared.requestMove({id:part.id,to,completedQty,snapshot:moveSnapshot(part)});toast('Move requested. Waiting for admin approval.');return true;}
  catch(err){$('#work-error').textContent=err.message;return false;}
 }
 function moveReviewQueue(){
  const pending=workspace.parts.filter(p=>p.moveRequest);
  $('#admin-tab').textContent='Admin'+(pending.length?' ('+pending.length+')':'');
- return '<section class="admin-section move-review-queue"><h2>Stage move requests <span class="count-badge">'+pending.length+'</span></h2><p class="helper">Approve each move after checking the work. Parts stay in their current stage until approved.</p>'+(pending.length?pending.map(p=>{const r=p.moveRequest;return '<article class="move-review-row"><div><button class="part-name" data-task="'+escape(p.id)+'">'+escape(p.name)+'</button><p>'+escape(p.number)+' · '+escape(workspace.projects.find(x=>x.id===p.projectId)?.name)+'</p><strong>'+escape(r.from)+' → '+escape(r.to)+'</strong><p>'+escape(r.worker)+' · '+escape(new Date(r.requestedAt).toLocaleString())+(r.batchId?' · Machine batch · '+escape(p.stockThickness||'')+(p.assignedTo&&p.assignedTo!==r.worker?' · Reassign from '+escape(p.assignedTo):''):'')+(r.to==='Done'?' · '+r.completedQty+' good pieces reported':'')+'</p>'+(moveSnapshot(p)!==r.snapshot?'<p class="cart-error">Part changed. Return for a fresh check.</p>':'')+'</div><div class="move-review-actions"><button class="primary" data-review-move="'+escape(p.id)+'" data-decision="approve">Approve move</button><button class="secondary" data-review-move="'+escape(p.id)+'" data-decision="return">Return</button></div></article>';}).join(''):'<p>No moves awaiting approval.</p>')+'</section>';
+ return '<section class="admin-section move-review-queue"><h2>Stage move requests <span class="count-badge">'+pending.length+'</span></h2><p class="helper">Approve each move after checking the work. Parts stay in their current stage until approved.</p>'+(pending.length?pending.map(p=>{const r=p.moveRequest;return '<article class="move-review-row"><div><button class="part-name" data-task="'+escape(p.id)+'">'+escape(p.name)+'</button><p>'+escape(p.number)+' · '+escape(workspace.projects.find(x=>x.id===p.projectId)?.name)+'</p><strong>'+escape(r.from)+' → '+escape(r.to)+'</strong><p>'+escape(r.worker)+(r.delegated?' · Requested by '+escape(r.requestedBy):'')+' · '+escape(new Date(r.requestedAt).toLocaleString())+(r.batchId?' · Machine batch · '+escape(p.stockThickness||'')+(p.assignedTo&&p.assignedTo!==r.worker?' · Reassign from '+escape(p.assignedTo):''):'')+(r.to==='Done'?' · '+r.completedQty+' good pieces reported':'')+'</p>'+(moveSnapshot(p)!==r.snapshot?'<p class="cart-error">Part changed. Return for a fresh check.</p>':'')+'</div><div class="move-review-actions"><button class="primary" data-review-move="'+escape(p.id)+'" data-decision="approve">Approve move</button><button class="secondary" data-review-move="'+escape(p.id)+'" data-decision="return">Return</button></div></article>';}).join(''):'<p>No moves awaiting approval.</p>')+'</section>';
 }
 function commitStartedPart(part,worker='',target='Cutting'){
  if(!isAdmin){toast('Only admins can move parts between stages.');return;}
@@ -170,7 +173,7 @@ $('#start-dialog').addEventListener('close',()=>{pendingStart=null;render();});
 $('#delete-record').onclick=async()=>{if(!isAdmin)return;if(!await confirmAction('Remove this record? It can be recovered from Admin activity and recovery.'))return;const key=view==='inventory'?'materials':'parts';if(save({...state,[key]:state[key].filter(r=>r.id!==editing)})){$('#record-dialog').close();refreshFilters();render();toast('Record deleted');}};
 $('#records').onclick=e=>{const cartButton=e.target.closest('[data-cots-cart]');if(cartButton){const item=state.cots.find(i=>i.id===cartButton.dataset.cotsCart);if(item)cotsController.cart(vendorName(item.vendor),item.id);return;}const sort=e.target.closest('[data-sort]');if(sort){const key=sort.dataset.sort;partSort={key,direction:partSort.key===key&&partSort.direction==='asc'?'desc':'asc'};render();return;}if(e.target.closest('[data-clear-filters]')){$('#search').value='';$('#status-filter').value='';$('#subsystem-filter').value='';$('#tag-filter').value='';render();return;}if(e.target.closest('[data-add-cots]')){cotsController.edit();return;}const finish=e.target.closest('[data-finish-piece]');if(finish){const part=state.parts.find(p=>p.id===finish.dataset.finishPiece);try{const updated=recordCompletion(part,Math.min(demand(part),completedQuantity(part)+1));if(save({...state,parts:state.parts.map(p=>p.id===part.id?updated:p)}))render();}catch(err){toast(err.message);}return;}const order=e.target.closest('[data-cots-order]'),received=e.target.closest('[data-cots-receive]');if(order||received){cotsController.quick((order||received).dataset[order?'cotsOrder':'cotsReceive'],Boolean(received));return;}const block=e.target.closest('[data-block]');if(block){openWork(block.dataset.block);return;}const advance=e.target.closest('[data-advance]');if(advance){if(advance.dataset.next==='Done')openWork(advance.dataset.advance);else changeStatus(advance.dataset.advance,advance.dataset.next);return;}const button=e.target.closest('[data-edit]');if(button){if(view==='cots')cotsController.edit(button.dataset.edit);else openWork(button.dataset.edit);}};
 $('#records').onchange=e=>{if(e.target.dataset.status){changeStatus(e.target.dataset.status,e.target.value);}};
-initBoardDrag({root:$('#records'),canMove:()=>!!shared?.ready&&(isAdmin||!!linkedStudent(workspace,identity)),getPart:id=>state.parts.find(p=>p.id===id),onUnavailable:()=>toast('Sign in and wait for the board to sync before moving parts.'),onMove:(id,status,original)=>{
+initBoardDrag({root:$('#records'),canMove:()=>!!shared?.ready&&(isAdmin||shopMode&&accessRole!=='viewer'||!!linkedStudent(workspace,identity)),getPart:id=>state.parts.find(p=>p.id===id),onUnavailable:()=>toast('Sign in and wait for the board to sync before moving parts.'),onMove:(id,status,original)=>{
  if(!shared?.ready){toast('Wait for the board to sync before moving parts.');return;}
  const part=state.parts.find(p=>p.id===id);
  if(!part||JSON.stringify(part)!==original){toast('This part changed while you were dragging. Check it and try again.');return;}
@@ -195,6 +198,7 @@ $('#import-file').onchange=async e=>{const file=e.target.files[0];if(!file)retur
 const subsystemSettings=initSubsystemAssignments({root:$('#subsystem-settings'),canManage:()=>isAdmin,getWorkspace:()=>workspace,getProject:()=>activeProject,save:next=>shared.saveConfirmed(next),onChanged:()=>{refreshFilters();render();}});
 const machineController=initMachineUi({getContext:()=>({workspace,isAdmin,identity,role:accessRole}),save:next=>shared.saveConfirmed(next),action:(kind,body,shop=false)=>shared.machineBatch(kind,body,shop),render,toast,isShop:()=>shopMode});
 const attendanceSettings=attendanceAdmin({root:$('#special-panel'),getWorkspace:()=>workspace,save:next=>shared.saveConfirmed(next),render:()=>{if(isAdmin&&view==='admin')renderAdmin();},toast});
+const accountSettings=adminAccessSettings({root:$('#special-panel'),render:()=>{if(isAdmin&&view==='admin')renderAdmin();},toast});
 async function reviewShopMove(button){const p=workspace.parts.find(p=>p.id===button.dataset.reviewMove);if(!p?.moveRequest)return;let reason='';if(button.dataset.decision==='return'){reason=await askText('What should the student fix?');if(!reason?.trim())return;}button.disabled=true;try{await shared.reviewMove({id:p.id,requestId:p.moveRequest.id,decision:button.dataset.decision,reason});toast('Review saved');}catch(error){toast(error.message);}finally{shopFloor.render();}}
 const shopFloor=initShopFloor({root:$('#shop-team-panel'),getContext:()=>({workspace,isAdmin,identity,role:accessRole,projectId:shopProject,machinesOnly:shopView==='machines'}),openPart:id=>{const p=workspace.parts.find(p=>p.id===id);if(p){chooseProject(p.projectId);openWork(id);}},requestMove:async(p,studentId,to,count)=>{const batch=machineBatchFor(workspace,p);if(batch&&['Cutting','Finishing'].includes(to)){await machineController.move(batch.id,to);return;}if(to==='Done'&&demand(p)>1){const entered=await askText('Total good pieces made for this batch ('+demand(p)+' required)',String(p.completedQty||0));if(entered===null)return;count=Number(entered);}await shared.shopMove({id:p.id,studentId,to,completedQty:count,snapshot:moveSnapshot(p)});toast('Move requested. Waiting for admin approval.');},reviewQueue:moveReviewQueue,review:reviewShopMove,onError:toast});
 const prototypesController=initPrototypes({root:$('#special-panel'),dialog:$('#prototype-dialog'),getScope:()=>state,getWorkspace:()=>workspace,canManage:()=>isAdmin,save:next=>shared.saveConfirmed({...mergeProject(workspace,next,activeProject),students:next.students}),toast});
@@ -246,7 +250,7 @@ function renderAdmin(){
  // Keep real tool elements (and their listeners) while the Admin sections re-render.
  $('#special-panel').innerHTML='<div class="admin-overview-tabs"><button class="secondary" data-admin-overview>Overview</button><button class="secondary active" data-admin-manage>Manage</button></div>'+moveReviewQueue()+`<section class="admin-section"><h2>Students</h2><form id="student-form" class="project-create"><label>Student name<input name="name" maxlength="100" required></label><label>Account email (optional)<input name="email" type="email" maxlength="254"></label><button class="primary">Add student</button></form><div class="admin-parts">${workspace.students.map(s=>`<div class="student-row"><strong>${escape(s.name)}${s.active?'':' (removed)'}<small>${escape(s.email||'No account linked')}</small></strong><button class="secondary" data-student-rename="${escape(s.id)}">Rename</button><button class="secondary" data-student-email="${escape(s.id)}">Link account</button><button class="secondary" data-student-toggle="${escape(s.id)}">${s.active?'Remove':'Restore'}</button></div>`).join('')}</div><p class="helper">Link a student’s sign-in email to show their assignments in My work.</p></section>
  <section class="admin-section"><h2>Projects</h2><div class="admin-parts">${workspace.projects.map(p=>`<div class="student-row"><strong>${escape(p.name)} · ${p.year}${p.archived?' (removed)':''}</strong><button class="secondary" data-edit-project="${escape(p.id)}">Edit</button><button class="secondary" data-archive-project="${escape(p.id)}">${p.archived?'Restore':'Remove'}</button></div>`).join('')}</div><button class="secondary" data-new-project>New Project</button><label>BOM destination<select id="bom-project-setting"><option value="">Disconnected</option>${workspace.projects.filter(p=>!p.archived).map(p=>`<option value="${escape(p.id)}" ${p.id===workspace.onshapeProjectId?'selected':''}>${escape(p.name)} · ${p.year}</option>`).join('')}</select></label></section>
- ${machineAdminSection(workspace)}${attendanceSettings.section(workspace)}<section class="admin-section" id="admin-subsystem-host"></section>
+ ${accountSettings.section()}${machineAdminSection(workspace)}${attendanceSettings.section(workspace)}<section class="admin-section" id="admin-subsystem-host"></section>
  <section class="admin-section" id="admin-tools-host"><h2>Tools and data</h2></section>
  <section class="admin-section"><h2>Activity and recovery</h2><details><summary>Recent team activity</summary>${[...(workspace.auditLog||[])].slice(-100).reverse().map(a=>`<details><summary>${escape(a.name)} · ${escape(a.actor)} · ${escape(a.at)}</summary><pre>${escape(JSON.stringify(a.changes,null,2))}</pre></details>`).join('')}</details><details><summary>Removed records</summary>${(workspace.recordTombstones||[]).map((t,n)=>`<p>${escape(t.record.name)} <button class="secondary" data-recover-id="${n}">Restore record</button></p>`).join('')}</details></section>`;
  $('#admin-subsystem-host').append($('#subsystem-settings'));
@@ -281,7 +285,7 @@ function openWork(id){
  $('#work-title').textContent=p.name;$('#work-error').textContent='';
  $('#work-cad-link').innerHTML=partCadLink(p);
  $('#work-remove').hidden=!canManage||!!p.revisionFamilyId;
- $('#work-next').hidden=(!canManage&&!linkedStudent(workspace,identity))||accessRole==='viewer'||!!p.revisionArchived||!!p.moveRequest||!STATUSES[STATUSES.indexOf(p.status)+1];
+ $('#work-next').hidden=(!canManage&&!studentForMove(workspace,p,identity,shopMode))||accessRole==='viewer'||!!p.revisionArchived||!!p.moveRequest||!STATUSES[STATUSES.indexOf(p.status)+1];
  const next=STATUSES[STATUSES.indexOf(p.status)+1];$('#work-next').textContent=isAdmin?(next==='Done'?'Mark Done':next?'Start '+next.toLowerCase():''):(next==='Done'?(demand(p)===1?'Request Done · 1 made':'Request Done'):next?'Request '+next:'');
  $('#work-fields').innerHTML=moveNotice(p)+revisionControls(p,isAdmin)+partDetailsFields(p,workspace.students,canManage)+
  (p.status==='Not Started'&&!machineAvailability(workspace,p).available?'<p class="machine-wait-note">'+escape(machineAvailability(workspace,p).message)+'</p>':'')+'<fieldset class="readiness-checklist"><legend>Ready to manufacture</legend>'+READINESS_CHECKS.map(([key,label])=>'<label><input name="'+key+'" type="checkbox" '+(!canManage?'disabled ':'')+(p.readiness?.[key]?'checked':'')+'> '+escape(label)+'</label>').join('')+'</fieldset>'+

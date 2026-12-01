@@ -7,6 +7,10 @@ export function linkedStudent(workspace,identity){
  const email=identity?.email?.trim().toLowerCase();
  return email?workspace.students.find(s=>s.active&&s.email?.trim().toLowerCase()===email):undefined;
 }
+export function studentForMove(workspace,part,identity,shop=false){
+ const self=linkedStudent(workspace,identity),assigned=part.assignedTo||part.owner;
+ return shop&&assigned?workspace.students.find(s=>s.active&&s.name===assigned):self&&(!assigned||assigned===self.name)?self:undefined;
+}
 export function moveSnapshot(part){
  const keys=['status','owner','assignedTo','number','name','material','process','cad','revision','instructions','quantity','spareTarget','completedQty','reworkQty','scrapQty','readiness','blocked','revisionNumber','revisionArchived','sourceMissing','projectId'];
  return JSON.stringify([...keys.map(k=>[k,part[k]??null]),...['stockThickness','machineId','machineRunId'].filter(k=>part[k]!==undefined&&part[k]!=='').map(k=>[k,part[k]]),['cadIdentity',part.onshape?.key??null]]);
@@ -33,7 +37,8 @@ export function stageRequestChange(workspace,body,who,review=false,stationStuden
   delete updated.moveRequest;
   updated.lastMoveReview={id:pending.id,from:pending.from,to:pending.to,worker:pending.worker,decision:body.decision,reason,reviewedBy:who.email,reviewedAt:new Date().toISOString()};
  }else{
-  const delegated=!!stationStudentId&&who.isAdmin;
+  // Only the server's shop route may supply a station student. Browser fields cannot delegate.
+  const delegated=!!stationStudentId;
   const student=delegated?workspace.students.find(s=>s.id===stationStudentId&&s.active):linkedStudent(workspace,who);
   if(!student)moveError('Ask an admin to link your sign-in email to an active student.',403);
   if(part.revisionArchived||part.sourceMissing||workspace.projects.find(p=>p.id===part.projectId)?.archived)moveError('Only current parts in active projects can move.');
@@ -48,7 +53,7 @@ export function stageRequestChange(workspace,body,who,review=false,stationStuden
   const completedQty=body.to==='Done'?Number(body.completedQty):part.completedQty;
   if(!Number.isSafeInteger(completedQty)||completedQty<part.completedQty||completedQty>demand(part))moveError('Enter a valid number of good pieces.');
   if(body.to==='Done'&&completedQty!==demand(part))moveError('Record all required good pieces before requesting Done.');
-  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty,...(delegated?{delegated:true}:{}),...(batchClaim?{batchId:batch.id}:{})}};
+  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty,...(delegated&&student.email?.toLowerCase()!==who.email?{delegated:true}:{}),...(stationStudentId?{source:'shop'}:{}),...(batchClaim?{batchId:batch.id}:{})}};
  }
  return {...workspace,parts:workspace.parts.map(p=>p.id===part.id?updated:p)};
 }

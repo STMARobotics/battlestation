@@ -1,4 +1,5 @@
 import {workspaceApi} from '../worker/workspace-api.js';
+import {accessSettings,adminAccessApi} from './admin-access.js';
 import {onshapeSettings,onshapeSourceOptions,readOnshapeParts} from '../worker/onshape-api.js';
 import {wcpProductData} from '../worker/vendors.js';
 import {vendorProductData} from '../dist/vendor-catalog.js';
@@ -22,10 +23,15 @@ export function createHostedApi({getUser,getWorkspaceDatabase,getEnv,getOnshapeE
   try{
    const path=new URL(request.url).pathname,env=await getEnv(request);
    const user=await getUser(request);
+   if(!['GET','HEAD'].includes(request.method)&&request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Open the app on its own site before saving.'},403);
    const email=user?.email?.trim().toLowerCase()||'';
    // Roles come from verified server-managed metadata, never a browser field.
    const roles=new Set(user?.roles||[]);
-   const admin=emails(env.ADMIN_EMAILS).includes(email)||roles.has('admin');
+   const database=user?.id&&email?getWorkspaceDatabase():null;
+   const accessRow=database?await database.prepare('SELECT state_json, revision FROM workspace_state WHERE id = ?').bind('team').first():null;
+   const accessWorkspace=accessRow?JSON.parse(accessRow.state_json):null;
+   const access=accessSettings(env,accessWorkspace);access.domain=env.ALLOWED_DOMAIN;
+   const admin=!!user?.id&&(access.configured.includes(email)||access.assigned.includes(email)||roles.has('admin'));
    const allowed=admin||roles.has('member')||roles.has('lead')||roles.has('viewer')||['TEAM_MEMBER_EMAILS','LEAD_EMAILS','VIEWER_EMAILS'].some(key=>emails(env[key]).includes(email));
    if(!user?.id||!email||!allowed){
     if(request.method==='GET'&&path==='/api/session')return reply({isAdmin:false,role:'viewer',email,publicView:true});
@@ -37,10 +43,7 @@ export function createHostedApi({getUser,getWorkspaceDatabase,getEnv,getOnshapeE
     }
     return reply({error:email?'Your account is not approved to make changes. Ask an admin to grant access.':'Sign in to make changes.',signInRequired:!email},email?403:401);
    }
-   if(!['GET','HEAD'].includes(request.method)){
-    const origin=request.headers.get('Origin');
-    if(origin!==new URL(request.url).origin)return reply({error:'Open the app on its own site before saving.'},403);
-   }
+   if(path==='/api/admin-access')return adminAccessApi(request,{database,row:accessRow,workspace:accessWorkspace,settings:access,email,isAdmin:admin});
    const serverEnv={...env,ADMIN_EMAILS:admin?email:'',LEAD_EMAILS:roles.has('lead')?email:env.LEAD_EMAILS,VIEWER_EMAILS:roles.has('viewer')?email:env.VIEWER_EMAILS};
    if(['/api/session','/api/workspace','/api/reviews','/api/revisions','/api/moves','/api/moves/review','/api/shop/moves','/api/attendance','/api/attendance/members','/api/machines/batches/create','/api/machines/batches/cancel','/api/machines/batches/move','/api/shop/batches/move'].includes(path)){
     // Strip all incoming platform-identity headers, including spoofed values.
@@ -48,7 +51,9 @@ export function createHostedApi({getUser,getWorkspaceDatabase,getEnv,getOnshapeE
     h.set('oai-authenticated-user-id',user.id);h.set('oai-authenticated-user-email',email);
     if(path!=='/api/session')serverEnv.DB=getWorkspaceDatabase();
     if(path.startsWith('/api/attendance')||path.startsWith('/api/shop/'))serverEnv.PUNCHER=await getAttendance(env);
-    return await workspaceApi(new Request(request,{headers:h}),serverEnv);
+    const response=await workspaceApi(new Request(request,{headers:h}),serverEnv);
+    if(path==='/api/session'&&response.ok)return reply({...await response.json(),name:String(user.name||user.userMetadata?.full_name||user.userMetadata?.name||'').slice(0,200)});
+    return response;
    }
    if(path.startsWith('/api/onshape/')){
     if(!admin)return reply({error:'Only admins can access the Onshape import.'},403);

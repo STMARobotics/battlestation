@@ -26,7 +26,7 @@ GOOGLE_CLIENT_ID=<dedicated Google OAuth Web client ID>
 ADMIN_EMAILS=<comma-separated previously approved administrator emails>
 ```
 
-Keep the approved admin list explicit. Do not copy the example addresses used in tests. A student roster entry does not grant admin privileges. Verify the AWS role points to the intended account before deployment.
+Put the approved first admin first in `ADMIN_EMAILS`. That account owns admin assignments under **Admin > Manage > Admin accounts**. Initial configured admins are protected; the first admin can assign and remove additional team admins in the app. Do not copy the example addresses used in tests. A student roster entry does not grant admin privileges. Verify the AWS role points to the intended account before deployment.
 
 ## Configure Google
 
@@ -43,7 +43,9 @@ Google's consent configuration must include the accounts that will sign in. An I
 
 The server verifies token signatures through `google-auth-library`, issuer, audience, expiration, verified email, hosted domain and nonce. Authorization requests use one-time, browser-bound state and PKCE. Google tokens never enter browser storage. Only a random HttpOnly, Secure, SameSite cookie is sent to the browser; a hash identifies the server-side session. Sessions expire after seven days and logout deletes the current session. OAuth attempts expire after ten minutes and cannot be replayed.
 
-Signing in verifies identity. Editing access still comes from an active student roster entry linked to that Google email, or an explicit server allowlist. Admin access comes only from the configured administrator list. Roles are checked against the current configuration and roster on every request, including student removal. Historical actor logs remain intact; this does not merge identities with other team apps.
+Everyone uses the same Google sign-in. Signing in verifies identity; it never claims the first admin role. Editing access comes from an active student roster entry linked to that Google email, or an explicit server allowlist. Admin access comes from the initial configuration or an assignment made by the first configured admin. Additional assignments use team-domain accounts, remain isolated by deployment stage, and are checked on every request. Changes record the actor and time and use revision checks to prevent concurrent overwrites. Only the owner can delegate admin access; other admins cannot promote accounts. Permission removal takes effect on the next request. Workspace imports and backup restores cannot change these permissions. Historical actor logs remain intact; this does not merge identities with other team apps.
+
+The signed-in name appears in the normal header and shop controls. Ordinary student stage requests are limited to their own assigned parts and unassigned work they claim. In shop mode, an approved signed-in teammate may request the next stage for another present student or that student's machine batch. The server verifies current attendance, retains the assigned worker or batch operator, records the signed-in requester, and still requires individual admin approval. Public viewers cannot request moves. Admins can move any student's parts. Admin permissions are indicated by the Admin tab, with no separate admin sign-in or badge.
 
 ## Store server secrets
 

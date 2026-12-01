@@ -81,6 +81,20 @@ test('AWS role checks use verified sessions and current roster; student moves st
  identity={id:'google:student',email:'student@stmarobotics.org'};assert.equal(JSON.parse((await api(event('/api/session'))).body).publicView,true);
  assert.equal((await api(event('/api/workspace','PUT',{}, {Origin:'https://evil.test'}))).statusCode,403);
 });
+test('AWS Google sessions use owner-managed admin assignments without a second login or a student roster entry',async()=>{
+ const m=memory();let identity={id:'google:owner',email:'admin@stmarobotics.org'};
+ const api=createAwsHandler({env,...m,ssm:{send:async()=>{throw Error('No secret needed');}},auth:{handle:async()=>null,user:async()=>identity}});
+ const workspace=normalizeAssignments({version:1,demo:false,parts:[],cots:[],materials:[]});
+ assert.equal((await api(event('/api/workspace','PUT',{workspace,baseRevision:0}))).statusCode,200);
+ assert.equal((await api(event('/api/admin-access','POST',{action:'grant',email:'coach@stmarobotics.org',baseRevision:1}))).statusCode,200);
+ identity={id:'google:coach',email:'coach@stmarobotics.org'};
+ assert.equal(JSON.parse((await api(event('/api/session'))).body).role,'admin');
+ assert.equal((await api(event('/api/admin-access','POST',{action:'grant',email:'student@stmarobotics.org',baseRevision:2}))).statusCode,403);
+ identity={id:'google:owner',email:'admin@stmarobotics.org'};
+ assert.equal((await api(event('/api/admin-access','POST',{action:'revoke',email:'coach@stmarobotics.org',baseRevision:2}))).statusCode,200);
+ identity={id:'google:coach',email:'coach@stmarobotics.org'};
+ assert.equal(JSON.parse((await api(event('/api/session'))).body).publicView,true);
+});
 test('AWS runtime reads scoped secrets only on the server, caches briefly, and never accepts extra settings',async()=>{
  let calls=0,time=0;const readParameter=parameterReader({send:async command=>{calls++;assert.equal(command.input.WithDecryption,true);return {Parameter:{Value:JSON.stringify({ONSHAPE_ACCESS_KEY:'test-key',ONSHAPE_SECRET_KEY:'test-secret'})}};}},()=>time);
  assert.equal((await onshapeEnvironment(env,readParameter)).ONSHAPE_ACCESS_KEY,'test-key');await onshapeEnvironment(env,readParameter);assert.equal(calls,1);time=300001;await onshapeEnvironment(env,readParameter);assert.equal(calls,2);

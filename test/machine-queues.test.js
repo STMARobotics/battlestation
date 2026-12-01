@@ -34,6 +34,19 @@ test('student batches allow one operator for equivalent thickness, preserve assi
  d=await approve(env,d,'one');d=await approve(env,d,'two');assert.ok(d.workspace.parts.slice(0,2).every(p=>p.status==='Cutting'&&p.assignedTo==='Alex'&&p.history.length));assert.equal(machineState(d.workspace).jobs.length,1);
  d=await send(env,d,'/api/machines/batches/move',batchBody(d,b.id,'Finishing'),'alex@test.local');d=await approve(env,d,'one');assert.equal(machineAvailability(d.workspace,d.workspace.parts[2]).available,false);d=await approve(env,d,'two');assert.equal(machineAvailability(d.workspace,d.workspace.parts[2]).available,true);assert.equal(d.workspace.parts.length,4);assert.ok(d.workspace.auditLog.some(a=>a.actor==='alex@test.local'&&a.changes.machineBatches));
 });
+test('shop teammates request another operator’s batch without changing operators or bypassing normal mode and capacity checks',async()=>{
+ const {env,data}=await boot();let d=await send(env,data,'/api/machines/batches/create',{partIds:['one','two']},'alex@test.local'),batch=d.workspace.machineBatches[0];
+ const body={...batchBody(d,batch.id,'Cutting'),baseRevision:d.revision};
+ assert.equal((await workspaceApi(req('/api/machines/batches/move',body,'beth@test.local'),env)).status,403);
+ env.PUNCHER={presence:async()=>({presentStudentIds:['a'],validUntil:new Date(Date.now()+15000).toISOString()})};
+ d=await send(env,d,'/api/shop/batches/move',body,'beth@test.local');assert.equal(d.workspace.machineBatches[0].operatorId,'a');
+ assert.ok(d.workspace.parts.slice(0,2).every(p=>p.moveRequest.worker==='Alex'&&p.moveRequest.requestedBy==='beth@test.local'&&p.moveRequest.delegated&&p.status==='Not Started'));
+ assert.equal(machineState(d.workspace).jobs.length,1);assert.equal(machineAvailability(d.workspace,d.workspace.parts[2]).available,false);
+ assert.match(machineQueues(d.workspace,{identity:{email:'beth@test.local'},shop:true}),/Machine queues/);
+ d=await approve(env,d,'one');d=await approve(env,d,'two');assert.ok(d.workspace.parts.slice(0,2).every(p=>p.status==='Cutting'&&p.assignedTo==='Alex'));
+ env.PUNCHER.presence=async()=>({presentStudentIds:[],validUntil:new Date(Date.now()+15000).toISOString()});
+ assert.equal((await workspaceApi(req('/api/shop/batches/move',{...batchBody(d,batch.id,'Finishing'),baseRevision:d.revision},'beth@test.local'),env)).status,409);
+});
 test('batch creation rejects mixed thickness/material/process, missing thickness, unavailable parts and stale requests without partial writes',async()=>{
  for(const patch of [{stockThickness:'3 mm'},{stockThickness:''},{material:'Steel'},{process:'Laser'},{readiness:{...ready,materialReady:false}},{sourceMissing:true}]){
   const {env,data}=await boot(w=>Object.assign(w.parts[1],patch));const r=await workspaceApi(req('/api/machines/batches/create',{partIds:['one','two'],baseRevision:data.revision},'alex@test.local'),env);assert.equal(r.status,400,await r.clone().text());assert.equal((await read(env)).workspace.machineBatches,undefined);

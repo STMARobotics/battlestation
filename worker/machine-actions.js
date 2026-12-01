@@ -1,7 +1,7 @@
 import {machineProcess,machineBatchFor,machinePartOccupied,stockThicknessKey,checkBatchPart,batchPartsFor} from '../dist/machines.js';
 import {stageRequestChange,linkedStudent,moveSnapshot} from '../dist/stage-requests.js';
 const machineActionError=(message,status=400)=>{throw Object.assign(Error(message),{status});};
-export function machineBatchAction(workspace,body,who,action){
+export function machineBatchAction(workspace,body,who,action,stationOperatorId=''){
  let batch=(workspace.machineBatches||[]).find(b=>b.id===body.batchId&&!b.cancelledAt);
  const student=who.isAdmin?workspace.students.find(s=>s.id===body.operatorId&&s.active):linkedStudent(workspace,who);
  if(action==='create'){
@@ -17,7 +17,8 @@ export function machineBatchAction(workspace,body,who,action){
  }
  if(!batch)machineActionError('This batch is no longer available.',404);
  const operator=workspace.students.find(s=>s.id===batch.operatorId&&s.active);
- if(!who.isAdmin&&linkedStudent(workspace,who)?.id!==batch.operatorId)machineActionError('Only the batch operator or an admin can change this batch.',403);
+ const stationMove=action==='move'&&stationOperatorId===batch.operatorId;
+ if(!who.isAdmin&&!stationMove&&linkedStudent(workspace,who)?.id!==batch.operatorId)machineActionError('Only the batch operator or an admin can change this batch.',403);
  if(action==='cancel'){
   if(workspace.parts.some(p=>batch.partIds.includes(p.id)&&machinePartOccupied(p)))machineActionError('Review or finish the batch’s machine work before cancelling it.');
   return {...workspace,machineBatches:workspace.machineBatches.map(b=>b.id===batch.id?{...b,cancelledAt:new Date().toISOString(),cancelledBy:who.email}:b)};
@@ -27,7 +28,7 @@ export function machineBatchAction(workspace,body,who,action){
  const parts=batchPartsFor(workspace,batch,body.to);if(!parts.length)machineActionError('No parts in this batch are ready for that move.',409);
  let next=workspace;
  for(const part of parts){checkBatchPart(workspace,batch,part);if(body.snapshots?.[part.id]!==moveSnapshot(part))machineActionError('A batch part changed. Reopen the batch before requesting a move.',409);
-  next=stageRequestChange(next,{id:part.id,to:body.to,snapshot:moveSnapshot(part)},who,false,who.isAdmin?operator.id:'',batch.id);
+  next=stageRequestChange(next,{id:part.id,to:body.to,snapshot:moveSnapshot(part)},who,false,who.isAdmin||stationMove?operator.id:'',batch.id);
  }
  return next;
 }

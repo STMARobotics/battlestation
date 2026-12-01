@@ -1,7 +1,7 @@
 import {reserveMachineClaims,machinePartOccupied,machineProcess,machineBatchFor} from '../dist/machines.js';
 import {machineBatchAction} from './machine-actions.js';
 import {withoutAttendanceLinks} from '../dist/attendance-links.js';
-import {stageRequestChange,linkedStudent,moveSnapshot} from '../dist/stage-requests.js';
+import {stageRequestChange,moveSnapshot} from '../dist/stage-requests.js';
 import {createPartRevision,validPartRevisions} from '../dist/part-revisions.js';
 import {demand,mergeConcurrent,auditChanges} from '../dist/operations.js';
 import {readinessIssues,localDateKey} from '../dist/manufacturing.js';
@@ -48,6 +48,11 @@ export async function workspaceApi(request,env){
  if(!['PUT','POST'].includes(request.method))return reply({error:'Method not allowed'},405);
  const text=await request.text();if(text.length>8_000_000)return reply({error:'Workspace is too large.'},413);let body;try{body=JSON.parse(text);}catch{return reply({error:'Invalid request.'},400);}
  if(who.role==='viewer')return reply({error:'Viewer access is read-only.'},403);
+ // Account permissions can only change through the owner-only permissions API.
+ for(const field of ['workspace','baseWorkspace'])if(body[field]){
+  if(body.action!=='restore'&&body[field].adminAccess!==undefined&&JSON.stringify(body[field].adminAccess)!==JSON.stringify(previous.adminAccess))return reply({error:'Use account permissions to manage admins.'},403);
+  body[field]={...body[field],...(previous.adminAccess?{adminAccess:previous.adminAccess}:{})};
+ }
  if(!who.isAdmin&&body.workspace){if(body.workspace.attendanceLinks!==undefined)return reply({error:'Only admins can manage attendance links.'},403);for(const field of ['workspace','baseWorkspace'])if(body[field]){body[field]={...body[field],...(previous.attendanceLinks?{attendanceLinks:previous.attendanceLinks}:{}),...(previous.auditLog?{auditLog:previous.auditLog}:{})};}}
  if(body.baseRevision!==(row?.revision||0)){if(body.action==='restore')return reply({error:'Team data changed since the restore preview. Review the latest counts before replacing.',workspace:previous,revision:row?.revision||0},409);if(url.pathname==='/api/workspace'&&validWorkspace(body.baseWorkspace)&&validWorkspace(body.workspace)){const merged=mergeConcurrent(normalizeAssignments(body.baseWorkspace),normalizeAssignments(body.workspace),previous);if(merged.conflicts.length)return reply({error:'Conflicting edits need resolution.',conflicts:merged.conflicts,workspace:previous,revision:row.revision},409);body.workspace=merged.workspace;}else return reply({error:'Another team member changed the workspace. Refresh and try again.',workspace:previous,revision:row?.revision||0},409);}
  if(!who.isAdmin&&body.workspace){const incoming=normalizeAssignments(body.workspace);if(incoming.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);}
@@ -59,16 +64,16 @@ export async function workspaceApi(request,env){
   if(!['create','cancel','move'].includes(action))return reply({error:'Not found'},404);
   if(url.pathname==='/api/shop/batches/move'){
    const batch=previous.machineBatches?.find(b=>b.id===body.batchId);
-   if(!batch||!who.isAdmin&&linkedStudent(previous,who)?.id!==batch.operatorId)return reply({error:'Only the batch operator or an admin can request this move.'},403);
+   if(!batch)return reply({error:'This batch is no longer available.'},404);
    let presence;try{presence=await env.PUNCHER?.presence(previous);}catch{}
    if(!presence?.presentStudentIds?.includes(batch.operatorId)||!(Date.parse(presence.validUntil)>Date.now()))return reply({error:'Confirm the batch operator is checked in before advancing.'},409);
   }
-  try{next=machineBatchAction(previous,body,who,action);}catch(error){return reply({error:error.message},error.status||400);}
+  try{next=machineBatchAction(previous,body,who,action,url.pathname==='/api/shop/batches/move'?previous.machineBatches.find(b=>b.id===body.batchId).operatorId:'');}catch(error){return reply({error:error.message},error.status||400);}
  }else if(['/api/moves','/api/moves/review','/api/shop/moves'].includes(url.pathname)&&request.method==='POST'){
   let stationStudentId='';
   if(url.pathname==='/api/shop/moves'){
    const student=previous.students.find(s=>s.id===body.studentId&&s.active);
-   if(!student||!who.isAdmin&&linkedStudent(previous,who)?.id!==student.id)return reply({error:'Request a move for your own student account.'},403);
+   if(!student)return reply({error:'Choose an active student for this move.'},403);
    if(!env.PUNCHER)return reply({error:'Puncher is not connected. Use My work to request a move.'},503);
    let presence;try{presence=await env.PUNCHER.presence(previous);}catch{return reply({error:'Attendance could not be confirmed. Reconnect before advancing.'},503);}
    if(!presence.presentStudentIds?.includes(student.id)||Date.parse(presence.validUntil)<=Date.now()||!Number.isFinite(Date.parse(presence.validUntil)))return reply({error:'This student is no longer checked in. Refresh attendance.'},409);
@@ -114,6 +119,7 @@ export async function workspaceApi(request,env){
   }
   // Direct admin moves are signed off immediately; student moves use the queue.
  }else return reply({error:'Not found'},404);
+ if(previous.adminAccess)next={...next,adminAccess:previous.adminAccess};else delete next.adminAccess;
  if(!who.isAdmin&&next.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);
  if(row){try{next=reserveMachineClaims(previous,next);}catch(error){return reply({error:error.message},409);}}
  for(const p of next.parts)if(p.moveRequest&&p.moveRequest.id!==previous.parts.find(old=>old.id===p.id)?.moveRequest?.id)p.moveRequest.snapshot=moveSnapshot(p);

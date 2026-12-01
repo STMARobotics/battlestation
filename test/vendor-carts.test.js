@@ -45,7 +45,7 @@ test('REV links use a verified simple product ID and quantity; configurable and 
  await assert.rejects(()=>vendorProductData('REV','','REV-11-1850',async()=>new Response(revHtml().replace('REV-11-1850','REV-11-9999'))),/match/);
 });
 test('new Netlify catalog routes require sign-in, allow read-only calls and retain safe errors',async()=>{
- let calls=0;const create=user=>createNetlifyApi({getUser:async()=>user,getDatabase:()=>{throw Error('No database needed');},getEnv:()=>({}),readCatalog:async(v,url,number)=>{calls++;assert.equal(v,'REV');assert.equal(number,'REV-11-1850');return {productId:'602'};}});
+ let calls=0;const create=user=>createNetlifyApi({getUser:async()=>user,getDatabase:()=>({sql:{unsafe:async()=>[]}}),getEnv:()=>({}),readCatalog:async(v,url,number)=>{calls++;assert.equal(v,'REV');assert.equal(number,'REV-11-1850');return {productId:'602'};}});
  const url='https://app.test/api/vendors/product?vendor=REV&number=REV-11-1850';
  assert.equal((await create(null)(new Request(url))).status,401);assert.equal(calls,0);
  const api=create({id:'member',email:'student@test',roles:['member']});assert.equal((await api(new Request(url))).status,200);assert.equal(calls,1);
