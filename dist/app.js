@@ -63,7 +63,7 @@ function render(){
  for(const id of ['admin-tools','subsystem-settings']){const node=$('#'+id);if(node&&$('#special-panel').contains(node))document.body.append(node);}
  $('#onshape-target').textContent='BOM destination: '+(workspace.projects.find(p=>p.id===workspace.onshapeProjectId)?.name||'Disconnected');
  $('#admin-tab').textContent='Admin'+(workspace.parts.some(p=>p.moveRequest)||pendingScrap(workspace).length?' ('+(workspace.parts.filter(p=>p.moveRequest).length+pendingScrap(workspace).length)+')':'');
- const manufacturing=dashboard==='Manufacturing',prototyping=dashboard==='Prototyping',design=dashboard==='Design';$('nav').hidden=!manufacturing;$('#header-project').hidden=!manufacturing&&!prototyping&&!design;$('.header-actions').hidden=!manufacturing;$('.shop-controls').hidden=!manufacturing||!shopMode;
+ const manufacturing=dashboard==='Manufacturing',prototyping=dashboard==='Prototyping',design=dashboard==='Design';$('nav').hidden=!manufacturing;$('#header-project').hidden=false;$('#workspace-label').hidden=manufacturing;$('#workspace-label').textContent=dashboard;$('.workspace-bar').setAttribute('aria-label',dashboard+' tools');$('#workspace-actions').hidden=!manufacturing&&!(isAdmin&&(prototyping||design));$('#add-record').hidden=!manufacturing||!isAdmin||!['parts','cots'].includes(view);$('#add-record').textContent=view==='cots'?'Add COTS Part':'Add part';$('.header-actions').hidden=!manufacturing;$('.shop-controls').hidden=!manufacturing||!shopMode;
  document.body.classList.toggle('prototyping-view',prototyping);
  document.body.classList.toggle('design-view',design);
  $('#add-prototype').hidden=!prototyping||!isAdmin;
@@ -79,7 +79,7 @@ function render(){
  if(view==='admin'){renderAdmin();return;}
  if(view==='todo'){specialView('My work');$('#special-panel').innerHTML=todoTable(workspace,identity);return;}
  $('#special-panel').hidden=true;$('.content-panel').hidden=false;
- $('#add-record').hidden=!isAdmin||view==='board';$('#add-record').textContent=view==='cots'?'Add COTS Part':'Add part';
+
  $('#board-summary').hidden=view!=='board';if(view==='board')$('#board-summary').innerHTML=productionDashboard(state.parts);
  $('#vendor-orders').hidden=view!=='cots'||!state.cots.length;$('#vendor-orders').innerHTML=view==='cots'?vendorOrders(state.cots):'';
  const rows=filtered();$('#result-count').textContent=`Showing ${rows.length} of ${view==='cots'?state.cots.length:state.parts.length} ${view==='cots'?'COTS parts':'parts'}`;
