@@ -1,8 +1,8 @@
-# AWS hosting and Google sign-in
+# BattleStation: AWS hosting and Google sign-in
 
 This is deployment preparation on `preview`. It does not create AWS resources, change DNS, copy live records, or change Netlify's settings. Keep Netlify available until the AWS release is explicitly approved and verified.
 
-The design follows the team's [FMEA app](https://github.com/STMARobotics/fmea-app): private S3 frontend behind CloudFront, HTTP API Gateway, Node.js Lambda, Google authorization-code sign-in, DynamoDB sessions and SSM SecureString secrets. The manufacturing UI and server permission rules are shared with the existing adapters. Google sessions are specific to this app; this does not share FMEA cookies, secrets, tables, accounts or integration events.
+The design follows the team's [FMEA app](https://github.com/STMARobotics/fmea-app): private S3 frontend behind CloudFront, HTTP API Gateway, Node.js Lambda, Google authorization-code sign-in, DynamoDB sessions and SSM SecureString secrets. BattleStation’s Manufacturing, Prototyping and Design dashboards and server permission rules are shared with the existing adapters. Google sessions are specific to this app; this does not share FMEA cookies, secrets, tables, accounts or integration events.
 
 | Environment | Address | Storage and secrets |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Keep the approved admin list explicit. Do not copy the example addresses used in
 
 ## Configure Google
 
-Create a dedicated Google OAuth 2.0 **Web application** client for Manufacturing. Do not reuse FMEA's client secret. Add these exact redirect URIs:
+Create a dedicated Google OAuth 2.0 **Web application** client for BattleStation. Do not reuse FMEA's client secret. Add these exact redirect URIs:
 
 ```text
 https://manufacturing-preview.7028robotics.com/api/auth/callback
@@ -90,7 +90,7 @@ Run the deployment only after the release is authorized. The CDK stacks create n
 
 ## Optional GitHub deployment
 
-`.github/workflows/aws.yml` validates preview pushes and pull requests without AWS credentials. Deployment is **manual only**, with the `deploy` input initially false. A production deploy also requires the `main` branch; a preview deploy requires `preview`.
+`.github/workflows/aws.yml` validates preview/main pushes and pull requests without AWS credentials. Deployment is **manual only**, with the `deploy` input initially false. A production deploy also requires the `main` branch; a preview deploy requires `preview`.
 
 Create GitHub environments `aws-preview` and `aws-production`. Configure required reviewers and restrict deployment branches before enabling deployment. Set these environment variables separately:
 
@@ -108,7 +108,7 @@ Use GitHub OIDC roles scoped to this repository, the exact GitHub environment an
 
 1. Sign in as an existing admin on Netlify and download a full workspace backup from Admin. Keep a separate recovery copy and pause edits during the final transfer.
 2. Deploy and verify AWS **preview** using isolated sample data first. Test an approved Google admin, a linked student and public viewing. Exercise imports, revision cards, student move requests, approval/return, COTS and logout.
-3. When the production release is explicitly approved, deploy the production stage and sign in with an approved admin. Restore the verified Netlify backup through the existing Admin restore flow. This retains projects, students, parts, COTS, revision links, histories, audit records and removed-record recovery. It does not transfer passwords or Netlify sessions. Restore cancels pending stage requests rather than replaying old approval intent; their historical audit records remain.
+3. When the production release is explicitly approved, deploy the production stage and sign in with an approved admin. Restore the verified Netlify backup through the existing Admin restore flow. This retains projects, students, parts, COTS, prototypes, design subsystems, revision links, histories, audit records and removed-record recovery. It does not transfer passwords or Netlify sessions. Restore cancels pending stage requests rather than replaying old approval intent; their historical audit records remain.
 4. Compare project totals, quantities, completed work, vendor purchasing counts, assignments and revision links against the backup. Confirm Google email links in the roster. Retest server permissions and the approved read-only BOM.
 5. Keep Netlify and the backup available until production acceptance. Point users at the AWS address only after acceptance. If rolling back, preserve/export any work entered on AWS before resuming writes elsewhere; do not silently overwrite one site's newer work with another site's backup.
 
@@ -122,6 +122,6 @@ S3 data is encrypted, versioned, private and retained on stack deletion. DynamoD
 
 Large JSON saves are compressed by the AWS browser adapter and decoded with an 8 MB output bound. JSON responses use gzip when accepted. Wire payloads are bounded below Lambda's synchronous limit, with explicit errors for oversized/incompressible requests rather than partial saves. The existing workspace save format still has its 8 MB request bound, including the concurrency base. Monitor workspace/history growth, S3 snapshot retention, DynamoDB/S3 costs, failed saves, function errors and API throttling. No historical records are automatically pruned.
 
-Lambda's API timeout is 29 seconds. Small BOM reads should be checked against the real AWS deployment before cutover; unusually large BOM/appearance lookups can require selecting fewer source rows/documents or a future asynchronous import job. A local test or template synthesis is not live AWS/Google acceptance.
+Lambda's API timeout is 29 seconds. AWS BOM reads stop after 22 seconds and return an explicit timeout without saving partial results. Small BOM reads should be checked against the real AWS deployment before cutover; unusually large BOM/appearance lookups can require using a smaller assembly BOM source or a future asynchronous import job. A local test or template synthesis is not live AWS/Google acceptance.
 
 Reference behavior: [Google OIDC validation](https://developers.google.com/identity/openid-connect/openid-connect), [DynamoDB large-item storage](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-use-s3-too.html), [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html), [HTTP API Lambda payloads](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html).

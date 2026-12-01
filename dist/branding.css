@@ -1,0 +1,60 @@
+/* BattleStation identity across dashboards, shop mode, and account screens. */
+:root{--radius-ui:2px}
+h1,.prototype-card-heading h2,.prototype-empty h2,.vendor-order .vendor-heading,.project-tile h2{font-family:"Teko","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:600;letter-spacing:.03em;line-height:1.1}
+.prototype-card-heading h2{font-size:28px}
+.shop-card .part-name{font-family:inherit;text-transform:none;letter-spacing:normal}
+.shop-card.compact-card{min-height:64px;padding:10px;row-gap:4px}
+.shop-card.compact-card .compact-card-meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;line-height:1.3}
+.shop-card.compact-card .card-subsystem{margin-left:5px}
+.shop-card.compact-card.is-archived{background:#eef0f3;border-color:#d8dce2;filter:grayscale(1);opacity:.65;cursor:default}
+.shop-card.compact-card.is-archived .part-drag-handle{cursor:not-allowed}
+.shop-card.compact-card.has-drag-handle{grid-template-columns:20px minmax(0,1fr) auto;column-gap:8px}
+.shop-mode .shop-card.compact-card{min-height:76px;padding:12px;gap:8px}
+.shop-mode .shop-card.compact-card.has-drag-handle{grid-template-columns:24px minmax(0,1fr) auto}
+.revision-state{font-size:12px;color:var(--muted)}
+.vendor-order .vendor-heading strong{font-size:22px}
+.part-cad-link{display:inline-flex;align-items:center;gap:10px;margin:0 0 16px}
+/* Shared header: one control height and deliberate rows at smaller widths. */
+.app-header,.shop-mode .app-header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"brand context nav actions";align-items:center;gap:14px;min-height:64px;height:auto;padding:10px 24px}
+.app-header .brand{grid-area:brand;order:initial;flex:none;margin:0;display:flex;align-items:center;height:40px;font-family:"Teko","Arial Narrow",sans-serif;font-size:40px;font-weight:600;text-transform:uppercase;letter-spacing:.035em;color:var(--navy)}
+/* Match the visible capital letters to the controls, excluding font leading. */
+.app-header .brand>span{display:block;font-size-adjust:cap-height 1;line-height:1;text-box-trim:trim-both;text-box-edge:cap alphabetic}
+.app-header .header-context{grid-area:context;display:flex;align-items:center;gap:8px;min-width:0}
+.app-header .dashboard-control,.app-header .project-control{display:block;order:initial;flex:0 1 156px;min-width:0;max-width:none;margin:0}
+.app-header .header-context select{width:156px;max-width:100%;min-width:0;height:40px;min-height:40px;margin:0;padding:8px 32px 8px 11px;background-color:#fff;color:#273249;font-size:14px;font-weight:500;line-height:1.2}
+.app-header .header-context select:focus-visible{outline:2px solid #717b8f;outline-offset:2px}
+.app-header .header-context option:checked{background:#eceef0;color:#273249}
+.app-header nav{grid-area:nav;order:initial;display:flex;align-items:center;align-self:center;justify-content:flex-start;gap:4px;flex:none;width:auto;height:auto;min-height:40px;margin:0;overflow-x:auto;white-space:nowrap}
+.app-header nav button{flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;min-height:40px;padding:0 10px;font-size:14px;line-height:1.2;border-bottom-width:2px}
+.app-header .header-buttons{grid-area:actions;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.app-header .header-actions{order:initial;display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0}
+.app-header .header-account-actions{display:flex;align-items:center;flex:none;order:10}
+.app-header .header-account-actions:empty{display:none}
+.app-header .header-buttons button{order:initial;height:40px;min-height:40px;margin:0;padding:8px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
+@media(max-width:1199px){.app-header:has(nav:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand context actions" "nav nav nav";row-gap:6px}.app-header nav{justify-self:start}.app-header,.shop-mode .app-header{column-gap:12px;padding-inline:18px}}
+@media(max-width:760px){.app-header,.shop-mode .app-header,.app-header:has(nav:not([hidden])){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "context context" "nav nav";gap:8px 12px;padding:10px 12px}.app-header .brand{min-width:0}.app-header .header-context{width:100%}.app-header .dashboard-control,.app-header .project-control{flex:1 1 0}.app-header .header-context select{width:100%}.app-header nav{width:100%;justify-self:stretch}.app-header nav button{padding-inline:9px}.app-header .header-buttons button{font-size:13px;padding-inline:10px}.app-header:has(.header-actions:not([hidden])>button:nth-child(3)){grid-template-areas:"brand brand" "context context" "nav nav" "actions actions"}.app-header:has(.header-actions:not([hidden])>button:nth-child(3)) .header-buttons{justify-content:flex-start}}
+@media(max-width:760px){.app-header:has(nav[hidden]){grid-template-areas:"brand actions" "context context"}}
+@media(max-width:760px){.app-header:has(.header-account-actions:not(:empty)){grid-template-areas:"brand brand" "context context" "nav nav" "actions actions"}.app-header:has(nav[hidden]):has(.header-account-actions:not(:empty)){grid-template-areas:"brand brand" "context context" "actions actions"}.app-header:has(.header-account-actions:not(:empty)) .header-buttons{justify-content:flex-end;flex-wrap:wrap;width:100%}}
+
+@media(max-width:440px){.app-header,.shop-mode .app-header,.app-header:has(nav:not([hidden])){grid-template-areas:"brand brand" "context context" "nav nav" "actions actions"}.app-header:has(nav[hidden]){grid-template-areas:"brand brand" "context context" "actions actions"}}
+
+/* A compact single-field-per-row manufacturing editor. */
+#work-dialog{max-width:620px;padding:18px}
+#work-dialog .dialog-heading{top:-18px;padding-block:8px;margin-bottom:12px}
+#work-dialog .dialog-heading h2{font-size:20px;line-height:1.3}
+#work-dialog .part-cad-link{margin-bottom:8px}
+#work-fields>.revision-controls{margin-bottom:8px}
+#work-dialog .part-details-section{margin:8px 0 14px}
+#work-dialog .form-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+#work-dialog .part-details-section .form-grid>label{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:10px;font-size:13px}
+#work-dialog .part-details-section input,#work-dialog .part-details-section select{margin-top:0;min-height:40px;padding-block:8px}
+#work-dialog .readiness-checklist{padding:10px 12px;margin-top:0}
+#work-dialog .readiness-checklist legend{font-size:14px}
+#work-dialog .readiness-checklist label{font-size:14px;min-height:32px;margin:2px 0}
+#work-dialog .readiness-checklist input{width:18px;height:18px}
+#work-fields>label{gap:6px;margin:12px 0;font-size:14px}
+#work-dialog .part-more-details{margin:12px 0;padding-top:10px}
+#work-dialog .part-more-details>summary{font-size:14px;min-height:28px}
+#work-dialog .dialog-actions{bottom:-18px;margin-top:16px;padding:12px 0 6px}
+#work-dialog .quantity-explainer{display:none}
+@media(max-width:500px){#work-dialog .part-details-section .form-grid>label{grid-template-columns:105px minmax(0,1fr);gap:8px}#work-dialog .dialog-actions>div{flex-wrap:wrap}}

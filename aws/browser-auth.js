@@ -1,7 +1,8 @@
+import {mountHeaderAccount} from '../dist/header-account.js';
 import {awsFetch} from './browser-transport.js';
 window.fetch=awsFetch(window.fetch.bind(window),location.origin);
 const root=document.createElement('main');
-root.className='auth-screen';root.innerHTML='<section class="auth-card"><span class="team-number">7028</span><h1>Manufacturing</h1><p role="status">Loading the board…</p></section>';
+root.className='auth-screen';root.innerHTML='<section class="auth-card"><span class="team-number">7028</span><h1>BattleStation</h1><p role="status">Loading the board…</p></section>';
 document.body.replaceChildren(root);
 const signIn=(admin=false)=>location.assign('/api/auth/start'+(admin?'?admin=1':''));
 async function start(){
@@ -10,11 +11,9 @@ async function start(){
   if(!response.ok)throw Error('The board could not be loaded. Refresh to try again.');
   const shell=await fetch('/app-shell.html',{cache:'no-store'});if(!shell.ok)throw Error('The app could not be loaded. Refresh to try again.');
   document.body.innerHTML=await shell.text();
-  const button=document.createElement('button');button.type='button';button.className='secondary';
-  button.textContent=session.email?'Sign out':'Sign in with Google';
-  button.onclick=async()=>{if(!session.email){signIn();return;}button.disabled=true;try{const r=await fetch('/api/auth/logout',{method:'POST'});if(!r.ok)throw Error();location.reload();}catch{button.disabled=false;button.textContent='Retry sign out';}};
-  document.querySelector('.header-actions').append(button);
-  if(!session.isAdmin){const admin=document.createElement('button');admin.type='button';admin.className='secondary';admin.textContent='Admin login';admin.onclick=()=>signIn(true);document.querySelector('.header-actions').append(admin);}
+  let button;
+  button=mountHeaderAccount({current:session.email?{id:'signed-in'}:null,session,onSignIn:()=>signIn(),onAdminSignIn:()=>signIn(true),onSignOut:async()=>{button.disabled=true;try{const r=await fetch('/api/auth/logout',{method:'POST'});if(!r.ok)throw Error();location.reload();}catch{button.disabled=false;button.textContent='Retry sign out';}}});
+  if(button&&!session.email)button.textContent='Sign in with Google';
   if(session.publicView||session.role==='viewer'){
    document.body.dataset.publicView='true';
    const notice=document.createElement('div');notice.className='public-view-notice';

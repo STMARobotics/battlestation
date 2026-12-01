@@ -5,6 +5,7 @@ import {awsWorkspaceDatabase} from './workspace-database.js';
 import {awsAuthStore} from './auth-store.js';
 import {googleAuthentication} from './google-auth.js';
 import {parameterReader,onshapeEnvironment} from './secrets.js';
+import {readOnshapeParts} from '../worker/onshape-api.js';
 import {createHostedApi} from '../server/hosted-api.js';
 import {gunzipSync,gzipSync} from 'node:zlib';
 
@@ -40,7 +41,7 @@ export async function lambdaResponse(response,acceptEncoding=''){
  if(Buffer.byteLength(body)>4_500_000)return lambdaResponse(Response.json({error:'A compressed connection is required for this workspace. Use a current browser.'},{status:413}));
  return {statusCode:response.status,headers,...(cookies.length?{cookies}:{}),body,isBase64Encoded:false};
 }
-export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom,readVendor,readCatalog}){
+export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom=(settings,fetcher,options)=>readOnshapeParts(settings,fetcher,{...options,timeoutMs:22000}),readVendor,readCatalog}){
  if(!['preview','production'].includes(env.DEPLOYMENT_STAGE))throw Error('Choose an explicit AWS deployment stage.');
  const readParameter=parameterReader(ssm);
  const authentication=auth||googleAuthentication({env,store:awsAuthStore(dynamo,env.AUTH_TABLE),readParameter});
@@ -50,7 +51,7 @@ export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom,readVendor,read
    if(authResponse){
     if(authResponse.status>=400&&['/api/auth/start','/api/auth/callback'].includes(new URL(request.url).pathname)){
      const headers=new Headers(authResponse.headers);headers.set('Content-Type','text/html; charset=utf-8');
-     authResponse=new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google sign-in · 7028</title><link rel="stylesheet" href="/styles.css"><body><main class="auth-screen"><section class="auth-card"><span class="team-number">7028</span><h1>Sign-in did not finish</h1><p>Use your approved team Google account. If this keeps happening, ask an admin to check the Google sign-in setup.</p><a class="primary" href="/">Return to the board</a></section></main></body></html>',{status:authResponse.status,headers});
+     authResponse=new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google sign-in · BattleStation</title><link rel="stylesheet" href="/styles.css"><body><main class="auth-screen"><section class="auth-card"><span class="team-number">7028</span><h1>Sign-in did not finish</h1><p>Use your approved team Google account. If this keeps happening, ask an admin to check the Google sign-in setup.</p><a class="primary" href="/">Return to the board</a></section></main></body></html>',{status:authResponse.status,headers});
     }
     return lambdaResponse(authResponse);
    }

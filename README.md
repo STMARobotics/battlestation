@@ -1,6 +1,18 @@
-# Team 7028 project dashboards
+# BattleStation
 
-A project management workspace for FRC Team 7028. Manufacturing is implemented; Prototyping, Design, Assembly, and Programming show Under construction. The dashboard selector stays in the top-left header, including Shop mode. The Netlify host installs the dependencies listed in package.json.
+A project management workspace for FRC Team 7028. Manufacturing, Prototyping, and Design are implemented; Assembly and Programming show Under construction. The dashboard selector stays in the top-left header, including Shop mode. The Netlify host installs the dependencies listed in package.json.
+
+## Prototyping workspace
+
+Select **Prototyping** and a project to see a responsive grid of prototype cards. Cards show a freeform status, assigned members, and labeled measurements. Admins create, edit, and remove prototypes, choose roster members directly in the editor, or enter a name with **Add & assign**. New members are saved to the roster together with the prototype; canceling discards pending additions. Existing names reuse their roster IDs. Admins can also add up to 50 custom decimal, whole-number, or text fields with optional units. Numeric values can remain blank until measured. Assignments use stable student IDs so renaming a student updates their prototype cards.
+
+Prototypes use the shared workspace, project isolation, conflict resolution, backups, audit log, and removed-record recovery. The server enforces admin-only changes. Public viewers see cards and assigned member names, with no account emails, audit history, or removed prototypes.
+
+## Design workspace
+
+Select **Design** and a project for the same card grid as Prototyping. Admins use **Add Subsystem** in the top header to create cards with a subsystem name, HTTP/HTTPS CAD link, one responsible roster member, and paragraph review notes with the last-review date. New review notes default to today's Chicago date; admins can set the actual review date. Editing other fields preserves the review date. Unlinked CAD, unassigned responsibility, and unreviewed designs have clear empty states.
+
+Design cards use shared storage, project isolation, backups, edit-conflict resolution, audit history, and removed-record recovery. Only admins can create, edit, or remove them, enforced by the server. Public cards include the entered CAD link, responsible member name, and review notes, without account emails or internal audit/recovery metadata.
 
 ## Run locally
 
@@ -11,7 +23,7 @@ node scripts/build-worker.mjs
 node scripts/serve.mjs
 ```
 
-Open http://127.0.0.1:7028. The local server creates an ignored `outputs/dev-workspace.sqlite` database and supplies a local development admin account. Production identity still comes from Sites. Validate with `node --test` and `npm run check`. Rebuild the Worker after changes to server code; browser assets are served directly during local development.
+Open http://127.0.0.1:7028. The local server creates an ignored `outputs/dev-workspace.sqlite` database and supplies a local development admin account. Hosted identity is supplied by the selected Netlify, Sites or AWS adapter. Validate with `node --test` and `npm run check`. Rebuild the Worker after changes to server code; browser assets are served directly during local development.
 
 ## Manufacturing workspace
 
@@ -84,3 +96,7 @@ Every actual manufacturing stage change prompts the admin to confirm the worker,
 ### Local student playground
 
 Run `node scripts/build-worker.mjs`, then `node scripts/serve-workflow-test.mjs`. Sign in at http://127.0.0.1:7037/ using the fake account `test@stmarobotics.org` and password `test`. The test admin at http://127.0.0.1:7038/ approves or returns moves on the same sample workspace. Both listen only on loopback and use the ignored `outputs/student-playground.sqlite` database. This login is local development tooling, is excluded from Netlify builds, and does not create an Identity account or grant access to the live board. Sample BOM imports use fixed practice rows without calling Onshape.
+
+## AWS and Google SSO preparation
+
+BattleStation has a separate AWS build for CloudFront/private S3, HTTP API Gateway, Lambda, private versioned workspace snapshots, DynamoDB sessions/revision tracking and Google Workspace SSO. It preserves Manufacturing, Prototyping, Design and the current student move review queue. Run `npm run build:aws` and follow [the AWS setup and cutover guide](docs/aws.md). Production address: `manufacturing.7028robotics.com`; preview: `manufacturing-preview.7028robotics.com`. Deployment is manual and requires AWS/Google account configuration. Netlify remains available during preparation.

@@ -52,10 +52,10 @@ async function readOnshapeJson(url,env,fetcher,signal,limit){
  try{return JSON.parse(new TextDecoder().decode(bytes));}catch{throw new Error('Onshape returned an invalid JSON response.');}
 }
 export function onshapeSourceOptions(settings){return (settings.sources||[]).map((s,n)=>{const url=new URL(s.origin+'/documents/'+s.documentId+'/'+s.reference+'/'+s.referenceId+'/e/'+s.elementId);if(s.configuration)url.searchParams.set('configuration',s.configuration);return {url:url.href,label:'BOM '+(n+1)+' · '+s.documentId.slice(0,8)+'…'};});}
-export async function readOnshapeParts(env,fetcher=fetch,{sourceUrl=''}={}){
+export async function readOnshapeParts(env,fetcher=fetch,{sourceUrl='',timeoutMs=45000}={}){
  if(sourceUrl){if(typeof sourceUrl!=='string'||sourceUrl.length>3000)throw Error('Invalid Onshape BOM link.');env={...env,ONSHAPE_SOURCE_URLS:JSON.stringify([sourceUrl])};}
  const settings=onshapeSettings(env);if(!settings.configured)throw new Error('Onshape is not connected. Configure the API keys and source documents first.');
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(45000,Math.max(1,Number(timeoutMs)||45000)));
  const parts=[],cots=[],colors=[];let ignored=0;
  try{
   for(const source of settings.sources){

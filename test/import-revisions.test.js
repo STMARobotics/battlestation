@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPartRevision,validPartRevisions} from '../dist/part-revisions.js';
+import {createPartRevision,validPartRevisions,revisionControls} from '../dist/part-revisions.js';
+import {shopBoard} from '../dist/shop.js';
+import {partsRegister} from '../dist/register.js';
 import {parseTeamPartNumber,validSubsystemRules} from '../dist/subsystem-rules.js';
 import {mergeOnshapeBom,selectedBom} from '../dist/onshape-import.js';
 import {normalizeAssignments,validWorkspace,makeDemo} from '../dist/model.js';
@@ -16,6 +18,28 @@ const key=(doc,part)=>JSON.stringify(['bom','https://cad.onshape.com',doc.repeat
 const incoming=(number='7028-26-2-1004',doc='a',id='rail')=>({key:key(doc,id),name:id,number,material:'Aluminum',cad:url(doc),quantity:1,color:'#001489'});
 const empty=()=>normalizeAssignments({version:1,demo:false,parts:[],cots:[],materials:[],students:[{id:'student',name:'QA Student',active:true}]});
 const initial=()=>normalizeAssignments(mergeOnshapeBom(empty(),{parts:[incoming()],cots:[]},()=> 'rail').workspace);
+
+test('version labels and creation actions appear only in the popup, and only admins can create the next version',()=>{
+ const v2=createPartRevision(initial(),'rail',()=> 'rail-v2'),v3=createPartRevision(v2.workspace,'rail-v2',()=> 'rail-v3');
+ for(const w of [v2.workspace,v3.workspace]){
+  for(const admin of [false,true]){
+   assert.doesNotMatch(shopBoard(w.parts,d=>d,{isAdmin:admin}),/revision-label|revision-controls|data-new-revision|data-revision-link/);
+   assert.doesNotMatch(partsRegister(w.parts,{key:'name',direction:'asc'},admin),/revision-label|revision-controls|data-new-revision|data-revision-link/);
+  }
+ }
+ assert.match(revisionControls(v2.part,true),/>V2<\/span>/);assert.match(revisionControls(v3.part,true),/>V3<\/span>/);assert.match(revisionControls(v3.part,true),/Create V4/);
+ assert.doesNotMatch(revisionControls(v3.part,false),/data-new-revision/);assert.doesNotMatch(revisionControls(v3.workspace.parts[0],true),/data-new-revision|Previous version/);assert.match(revisionControls(v3.workspace.parts[0],true),/>V1<\/span>/);
+});
+
+test('creating a revision retains an active grip on the current card and a visible disabled grip on historical cards',()=>{
+ const result=createPartRevision(initial(),'rail',()=> 'rail-v2');
+ const current=shopBoard([result.part],d=>d,{isAdmin:true}),historical=shopBoard([result.workspace.parts[0]],d=>d,{isAdmin:true});
+ assert.match(current,/class="part-drag-handle" data-drag-handle/);assert.match(current,/data-status="rail-v2"/);assert.doesNotMatch(current,/part-drag-handle" disabled/);
+ assert.match(historical,/class="part-drag-handle" disabled/);assert.doesNotMatch(historical,/data-drag-handle|data-status=/);
+ assert.match(historical,/is-archived/);assert.doesNotMatch(historical,/is-movable/);assert.doesNotMatch(current,/is-archived/);
+ assert.match(historical,/aria-label="Previous version: Canceled">Canceled<\/span>/);assert.doesNotMatch(current,/>Canceled<\/span>/);
+ assert.doesNotMatch(shopBoard(result.workspace.parts,d=>d,{isAdmin:false}),/part-drag-handle/);
+});
 
 test('7028 numbering maps the first digit of the last block, with project-specific subsystem names',()=>{
  assert.deepEqual(parseTeamPartNumber('7028-26-2-1004'),{team:'7028',year:2026,robot:'2',subsystemCode:'1',part:'004'});
