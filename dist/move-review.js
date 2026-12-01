@@ -1,0 +1,9 @@
+import {moveSnapshot} from './stage-requests.js';
+const reviewHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function stageMoveRows(workspace,pending=workspace.parts.filter(p=>p.moveRequest)){
+ return pending.map(p=>{const r=p.moveRequest;return '<article class="move-review-row"><div><button class="part-name" data-task="'+reviewHtml(p.id)+'">'+reviewHtml(p.name)+'</button><p>'+reviewHtml(p.number)+' · '+reviewHtml(workspace.projects.find(x=>x.id===p.projectId)?.name)+'</p><strong>'+reviewHtml(r.from)+' → '+reviewHtml(r.to)+'</strong><p>'+reviewHtml(r.worker)+(r.delegated?' · Requested by '+reviewHtml(r.requestedBy):'')+' · '+reviewHtml(new Date(r.requestedAt).toLocaleString())+(r.batchId?' · Machine batch · '+reviewHtml(p.stockThickness||'')+(p.assignedTo&&p.assignedTo!==r.worker?' · Reassign from '+reviewHtml(p.assignedTo):''):'')+(r.to==='Done'?' · '+r.completedQty+' good pieces reported':'')+'</p>'+(moveSnapshot(p)!==r.snapshot?'<p class="cart-error">Part changed. Return for a fresh check.</p>':'')+'</div><div class="move-review-actions"><button class="primary" data-review-move="'+reviewHtml(p.id)+'" data-decision="approve">Approve move</button><button class="secondary" data-review-move="'+reviewHtml(p.id)+'" data-decision="return">Return</button></div></article>';}).join('');
+}
+export function stageMoveRequests(workspace){
+ const pending=workspace.parts.filter(p=>p.moveRequest);
+ return '<section class="admin-section move-review-queue"><h2>Stage move requests <span class="count-badge">'+pending.length+'</span></h2><p class="helper">Approve each move after checking the work. Parts stay in their current stage until approved.</p>'+(pending.length?stageMoveRows(workspace,pending):'<p>No moves awaiting approval.</p>')+'</section>';
+}

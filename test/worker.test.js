@@ -1,8 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {localDatabase} from '../scripts/local-database.mjs';
+import {makeDemo} from '../dist/model.js';
+import {moveSnapshot} from '../dist/stage-requests.js';
 await import('../scripts/build-worker.mjs');
 const {default:worker}=await import('../dist/server/index.js');
+
+test('built Worker includes scrap handlers and the consolidated review browser module',async()=>{
+ assert.equal((await worker.fetch(new Request('https://workshop.example/move-review.js'),{})).status,200);
+ const env={DB:localDatabase(),ADMIN_EMAILS:'admin@team.test'},origin='https://workshop.example';
+ const headers={'Content-Type':'application/json',Origin:origin,'oai-authenticated-user-id':'admin','oai-authenticated-user-email':'admin@team.test'};
+ const call=(path,body,method='POST')=>worker.fetch(new Request(origin+path,{method,headers,body:JSON.stringify(body)}),env);
+ const workspace=makeDemo();
+ workspace.parts=[{...workspace.parts[0],status:'Not Started',assignedTo:'Alex',owner:'Alex',quantity:1,completedQty:0,scrapQty:0}];
+ workspace.students=[{id:'alex',name:'Alex',active:true}];
+ let response=await call('/api/workspace',{workspace,baseRevision:0},'PUT');assert.equal(response.status,200,await response.clone().text());
+ let saved=await response.json(),part=saved.workspace.parts[0];
+ response=await call('/api/scrap',{id:part.id,snapshot:moveSnapshot(part),baseRevision:saved.revision});assert.equal(response.status,200,await response.clone().text());
+ saved=await response.json();part=saved.workspace.parts[0];const event=part.scrapEvents.at(-1);
+ assert.equal(event.quantity,1);assert.ok(!event.acknowledgedAt);
+ response=await call('/api/scrap/acknowledge',{id:part.id,eventId:event.id,baseRevision:saved.revision});assert.equal(response.status,200,await response.clone().text());
+ saved=await response.json();assert.ok(saved.workspace.parts[0].scrapEvents.at(-1).acknowledgedAt);
+});
 
 test('built Worker serves Design assets and persists design cards with admin-only writes',async()=>{
  for(const file of ['design.js','design-model.js','prototypes.css'])assert.equal((await worker.fetch(new Request('https://workshop.example/'+file),{})).status,200);

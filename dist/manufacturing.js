@@ -10,7 +10,7 @@ export const readinessException=p=>['Cutting','Finishing'].includes(p.status)&&r
 export const readyToStartCutting=p=>['Not Started'].includes(p.status)&&readinessIssues(p).length===0;
 export function readinessIssues(p){
  const issues=[];
- if(p.blocked)issues.push('Remove the blocked tag after resolving the issue.');
+ if(p.blocked)issues.push('Remove the paused tag after resolving the issue.');
  if(!p.number?.trim())issues.push('Add a part number.');
  if(!p.material?.trim())issues.push('Set the material.');
  if(!p.process?.trim())issues.push('Set the manufacturing process.');
@@ -35,7 +35,7 @@ export function transitionPart(part,status,now){
 }
 export function recordCompletion(part,quantity,now){
  if(part.status!=='Finishing')throw Error('Move this batch to Finishing before recording finished pieces.');
- if(part.blocked)throw Error('Resolve the blocked tag before recording finished pieces.');
+ if(part.blocked)throw Error('Resolve the paused tag before recording finished pieces.');
  if(readinessIssues(part).length)throw Error('Complete readiness checks before recording finished pieces.');
  if(!Number.isSafeInteger(quantity)||quantity<0||quantity>demand(part))throw Error('Done quantity must be between 0 and required quantity plus the explicit spare target.');
  return logPartChange(part,{completedQty:quantity},quantity+' of '+part.quantity+' pieces finished',now);

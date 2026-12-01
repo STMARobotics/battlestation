@@ -32,9 +32,13 @@ export function validPartRevisions(parts){
  });
 }
 const revisionEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function partScrapAction(p,canScrap=false){
+ if(!canScrap||p.revisionArchived||p.supersededBy)return '';
+ return '<div class="scrap-action"><button type="button" class="revision-create" data-mark-scrap="'+revisionEsc(p.id)+'">Mark as scrap</button><input name="scrapReason" aria-label="Scrap reason (optional)" maxlength="1000" placeholder="What went wrong?"></div>';
+}
 export function revisionControls(p,canScrap=false){
  const version=partVersion(p);
  return '<div class="revision-controls"><span class="revision-label">V'+version+'</span>'+(p.revisionArchived?'<span class="revision-state">Read only</span>':'')+
   (p.revisionOf?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.revisionOf)+'">View V'+(version-1)+'</button>':'')+
-  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':canScrap&&!p.revisionArchived?'<div class="scrap-action"><label class="scrap-reason">Scrap reason (optional)<input name="scrapReason" maxlength="1000" placeholder="What went wrong?"></label><button type="button" class="revision-create" data-mark-scrap="'+revisionEsc(p.id)+'">Mark as scrap</button></div>':'')+'</div>';
+  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':partScrapAction(p,canScrap))+'</div>';
 }

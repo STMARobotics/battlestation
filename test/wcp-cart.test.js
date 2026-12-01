@@ -25,3 +25,38 @@ test('cart includes only exact available matches, reports failures, and preserve
 test('SKU lookup cannot quietly substitute a different SKU or an empty product group',async()=>{
  for(const sku of ['WCP-1111','']){const result=await prepareWcpOrder([item],async()=>({...product(sku),url:'https://wcproducts.com/products/motor',number:item.number}));assert.equal(result.ready.length,0);assert.equal(result.review.length,1);}
 });
+
+test('a saved group or stale product link resolves the exact SKU to its purchasable variant',async()=>{
+ const original={...item,url:'https://wcproducts.com/products/old-motor-group',number:'Kraken X60 (wcp-0940)'},before=structuredClone(original),calls=[];
+ const result=await prepareWcpOrder([original],i=>wcpProductData(i.url,async(url,options)=>{
+  calls.push(url);assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');assert.equal(url,'https://wcproducts.com/products/wcp-0940.js');
+  return Response.json(product());
+ },i.number));
+ assert.equal(calls.length,1);assert.equal(result.review.length,0);assert.equal(result.ready[0].variant,'123');assert.equal(result.ready[0].quantity,4);
+ assert.equal(result.ready[0].url,'https://wcproducts.com/products/wcp-0940');assert.deepEqual(original,before);
+});
+
+test('an explicitly selected product option is never silently replaced by the SKU shortcut',async()=>{
+ const original={...item,url:'https://wcproducts.com/products/motor?variant=456'},calls=[];
+ const result=await prepareWcpOrder([original],i=>wcpProductData(i.url,async url=>{
+  calls.push(url);return Response.json({title:'Motor group',variants:[{id:123,sku:'WCP-0940',available:true},{id:456,sku:'WCP-0999',available:true}]});
+ },i.number));
+ assert.deepEqual(calls,['https://wcproducts.com/products/motor.js']);assert.equal(result.ready.length,0);assert.match(result.review[0].message,/does not match/);
+});
+
+test('a missing SKU page falls back to a verified current product link and validates hosts before all reads',async()=>{
+ const urls=[],data=await wcpProductData('https://wcproducts.com/products/motor',async url=>{
+  urls.push(url);return url.includes('/wcp-0940.js')?new Response('',{status:404}):Response.json(product());
+ },item.number);
+ assert.deepEqual(urls,['https://wcproducts.com/products/wcp-0940.js','https://wcproducts.com/products/motor.js']);assert.equal(data.variants[0].sku,item.number);
+ await assert.rejects(()=>wcpProductData('https://evil.example/products/motor',()=>assert.fail('must not fetch'),item.number),/WCP product link/);
+});
+
+test('SKU normalization handles imported dash characters and quantities remain vendor packs',async()=>{
+ const original={...item,number:'wcp‑0940',packSize:3},before=structuredClone(original);
+ const result=await prepareWcpOrder([original],i=>wcpProductData('',async()=>Response.json(product()),i.number));
+ assert.equal(result.ready[0].quantity,2);assert.equal(result.ready[0].variant,'123');assert.deepEqual(original,before);
+ const settled=await prepareWcpOrder([{...item,ordered:6}],()=>assert.fail('no lookup for fully ordered parts'));
+ assert.equal(settled.ready.length,0);assert.equal(settled.review.length,1);
+ assert.throws(()=>wcpCartLink([{variant:'123',quantity:Number.MAX_SAFE_INTEGER},{variant:'123',quantity:1}]),/too large/);
+});

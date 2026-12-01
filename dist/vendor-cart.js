@@ -12,8 +12,18 @@ export function vendorProductLink(vendor,value){
  return {config,url};
 }
 export const cartSku=value=>/^(?:n\/?a|null|none|undefined|-)?$/i.test(String(value||'').trim())?'':String(value).trim();
+export function andyMarkSku(value){
+ const raw=cartSku(value);if(!raw)return '';
+ const text=raw.toLowerCase().replace(/[‐‑‒–—−]/g,'-'),skus=[...new Set(text.match(/\bam-\d{4,6}[a-z0-9]*(?:[._-][a-z0-9]+)*\b/g)||[])];
+ if(skus.length!==1)throw Error('Add one exact AndyMark part number, for example am-0209.');return skus[0];
+}
+export function andyMarkQuickOrderList(items){
+ const quantities=new Map();
+ for(const item of items){const remaining=toOrder(item);if(!remaining)continue;const sku=andyMarkSku(item.number),quantity=Math.ceil(remaining/(item.packSize||1));if(!sku)throw Error('Add an exact AndyMark part number for '+item.name+'.');if(!Number.isSafeInteger(quantity)||quantity<1)throw Error('Invalid AndyMark order quantity.');const total=(quantities.get(sku)||0)+quantity;if(!Number.isSafeInteger(total))throw Error('Cart quantity is too large.');quantities.set(sku,total);}
+ if(!quantities.size)throw Error('No items need ordering.');return [...quantities].map(([sku,quantity])=>sku+'\t'+quantity).join('\n');
+}
 export function selectVendorVariant(vendor,data,item){
- const {name}=cartVendor(vendor);const sku=cartSku(item.number),variants=data.variants;
+ const {name}=cartVendor(vendor);const sku=name==='AndyMark'?andyMarkSku(item.number):cartSku(item.number),variants=data.variants;
  if(!Array.isArray(variants))throw Error('The product options could not be read.');
  const explicit=item.url?new URL(item.url).searchParams.get('variant'):'';
  if(explicit){

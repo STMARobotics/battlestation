@@ -19,10 +19,11 @@ export function partDetailsFields(part,students,canManage=false){
  if(!canManage)return `<div class="part-overview"><p>${partColorDot(part.color)}${esc(part.number||'No part number')} · ${esc(part.status)}</p><p>${esc(part.subsystem||'No subsystem')} · ${esc(part.assignedTo||part.owner||'Unassigned')}</p><p>${esc(part.material||'Material not set')} · ${esc(part.process||'Process not set')}</p></div>`;
  const assigned=part.assignedTo||'',names=[...new Set([...students.filter(s=>s.active).map(s=>s.name),...(assigned?[assigned]:[])])].sort();
  return '<section class="part-details-section"><div class="form-grid">'+
+ select('assignedTo','Assigned student',['',...names],assigned)+
  `<label class="full">Part name<input name="name" value="${esc(part.name)}" maxlength="500" required></label>`+
  input('number','Part number',part.number)+input('subsystem','Subsystem',part.subsystem)+
- input('material','Material',part.material)+input('stockThickness','Stock thickness (in or mm)',part.stockThickness||'', 'text','placeholder="1/8 in or 3 mm"')+processField(part.process)+
- select('assignedTo','Assigned student',['',...names],assigned)+select('status','Stage',STATUSES,part.status)+
+ input('material','Material',part.material)+input('stockThickness','Stock thickness',part.stockThickness||'', 'text','placeholder="1/8 in or 3 mm"')+processField(part.process)+
+ select('status','Stage',STATUSES,part.status)+
  select('priority','Priority',['Low','Normal','High'],part.priority)+
  input('plannedStart','Planned start',part.plannedStart||'','date')+input('due','Due date',part.due,'date')+`<label>Color<select name="color"><option value="">Not specified</option>${PART_COLOR_PALETTE.map(c=>`<option value="${c.value}" ${c.value===part.color?'selected':''}>${c.label}</option>`).join('')}</select></label>`+
  input('cad','Drawing / CAD link',part.cad,'url')+'</div></section>';

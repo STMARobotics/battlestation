@@ -19,7 +19,7 @@ async function start(){
    const notice=document.createElement('div');notice.className='public-view-notice';
    const text=document.createElement('span');text.textContent=session.email?'View only · Ask an admin to link your Google email to an active student.':'View only · Sign in with Google to make changes';notice.append(text);
    const signin=document.createElement('button');signin.type='button';signin.className='secondary';signin.textContent='Sign in with Google';signin.onclick=()=>signIn();notice.append(signin);document.querySelector('main').prepend(notice);
-   document.addEventListener('click',e=>{if(e.target.closest('[data-advance],[data-block],[data-finish-piece],[data-cots-order],[data-cots-receive],[data-vendor-cart],[data-cots-cart]')){e.preventDefault();e.stopImmediatePropagation();signIn();}},true);
+   document.addEventListener('click',e=>{if(e.target.closest('[data-advance],[data-block],[data-finish-piece],[data-cots-order],[data-cots-receive],[data-vendor-cart]')){e.preventDefault();e.stopImmediatePropagation();signIn();}},true);
    const readonly=()=>{
     for(const id of ['migration-backup','unsynced-backup','cleanup-backup'])document.getElementById(id).hidden=true;
     for(const form of document.querySelectorAll('#work-form,#cots-form')){

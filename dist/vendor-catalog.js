@@ -1,4 +1,4 @@
-import {cartVendor,vendorProductLink,cartSku,selectVendorVariant} from './vendor-cart.js';
+import {cartVendor,vendorProductLink,cartSku,selectVendorVariant,andyMarkSku} from './vendor-cart.js';
 async function vendorCatalogRead(url,fetcher,json=true){
  const r=await fetcher(url,{method:'GET',credentials:'omit',redirect:'manual',signal:AbortSignal.timeout(12000),headers:{Accept:json?'application/json':'text/html'}});
  if(!r.ok)throw Error('The vendor could not load this product. Check its link or try again later.');
@@ -26,10 +26,30 @@ async function revProductData(urlString,number,fetcher){
  const title=vendorHtmlText(html.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1])||sku;
  return {title,url,sku,productId:id};
 }
+async function andyMarkProductData(urlString,number,fetcher){
+ const config=cartVendor('AndyMark'),link=urlString?vendorProductLink('AndyMark',urlString).url:null,sku=andyMarkSku(number),visited=new Set();
+ const handle=link?.pathname.match(/(?:^|\/)products\/([a-z0-9-]+)(?:\.html?)?\/?$/i)?.[1];
+ async function read(value){visited.add(value);return vendorShopifyProduct(await vendorCatalogRead(config.origin+'/products/'+value+'.js',fetcher),config,value);}
+ // Explicit option links must match the requested SKU; never switch their variant.
+ if(link?.searchParams.has('variant')){if(!handle)throw Error('Use an AndyMark product page link.');const p=await read(handle);selectVendorVariant('AndyMark',p,{number:sku,url:urlString});return p;}
+ if(handle){try{const p=await read(handle);selectVendorVariant('AndyMark',p,{number:sku,url:''});return p;}catch(err){if(!sku)throw err;}}
+ if(!sku)throw Error('Add an exact AndyMark part number or current product link.');
+ const search=new URL(config.origin+'/search/suggest.json');search.searchParams.set('q',sku);search.searchParams.set('resources[type]','product');search.searchParams.set('resources[limit]','5');
+ const data=await vendorCatalogRead(search.href,fetcher),products=data.resources?.results?.products;
+ if(!Array.isArray(products))throw Error('AndyMark search is unavailable. Try Quick Order or add a current product link.');
+ const found=[];
+ for(const value of [...new Set(products.slice(0,5).map(p=>p.handle))]){
+  if(typeof value!=='string'||!/^[a-z0-9-]+$/i.test(value)||visited.has(value))continue;
+  try{const p=await read(value);selectVendorVariant('AndyMark',p,{number:sku,url:''});found.push(p);}catch{}
+ }
+ if(found.length!==1)throw Error('No unique AndyMark product matches this SKU. Check the part number or use AndyMark Quick Order.');
+ return found[0];
+}
 export async function vendorProductData(vendor,urlString='',number='',fetcher=fetch){
  if(typeof urlString!=='string'||urlString.length>3000||typeof number!=='string'||number.length>100)throw Error('Use a short product link and one exact part number.');
  const config=cartVendor(vendor);
  if(config.mode==='individual')return revProductData(urlString,number,fetcher);
+ if(config.name==='AndyMark')return andyMarkProductData(urlString,number,fetcher);
  if(urlString){const {url}=vendorProductLink(vendor,urlString),match=url.pathname.match(/(?:^|\/)products\/([a-z0-9-]+)\/?$/i);if(!match)throw Error('Use a '+config.name+' product page link.');return vendorShopifyProduct(await vendorCatalogRead(config.origin+'/products/'+match[1]+'.js',fetcher),config,match[1]);}
  const sku=cartSku(number);if(!sku||sku.length>100||! /^[a-z0-9][a-z0-9_.-]*$/i.test(sku))throw Error('Add an exact part number or product link for '+config.name+'.');
  const search=new URL(config.origin+'/search/suggest.json');search.searchParams.set('q',sku);search.searchParams.set('resources[type]','product');search.searchParams.set('resources[limit]','5');

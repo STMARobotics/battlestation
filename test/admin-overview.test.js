@@ -8,6 +8,7 @@ import {projectTimeline,subsystemProgress,currentProjectParts} from '../dist/pla
 import {workspaceApi} from '../worker/workspace-api.js';
 import {localDatabase} from '../scripts/local-database.mjs';
 import {scrapTotal} from '../dist/scrap.js';
+import {moveSnapshot} from '../dist/stage-requests.js';
 function fixture(){const p={...makeDemo().parts[0],projectId:'robot-1',status:'Not Started',readiness:{drawingReviewed:true,materialReady:true},quantity:4,completedQty:0,owner:'',assignedTo:'',plannedStart:'',due:'',subsystem:'Drivetrain'};return normalizeAssignments({version:1,demo:false,materials:[],cots:[],parts:[{...p,id:'planned',plannedStart:'2026-11-29',due:'2026-12-08',completedQty:1},{...p,id:'due-only',due:'2026-12-04'},{...p,id:'actual',status:'Cutting',quantity:2,owner:'Alex',assignedTo:'Alex',history:[{at:'2026-11-28T20:00:00Z',label:'Cutting',worker:'Alex'}]},{...p,id:'undated',subsystem:'Intake'},{...p,id:'other',projectId:'robot-2',completedQty:4,status:'Done',owner:'Alex',assignedTo:'Alex'}],students:[{id:'a',name:'Alex',email:'alex@test.local',active:true}]});}
 test('admin completion and subsystems use good-piece counts, current cards and the selected project',()=>{
  const w=fixture();const summary=subsystemProgress(currentProjectParts(w,'robot-1'));assert.equal(summary[0].total,10);assert.equal(summary[0].finished,1);assert.equal(summary[0].percent,10);
@@ -38,6 +39,28 @@ test('project scrap totals retain historical and removed cards without double-co
  let html=adminOverview(w,'robot-1');assert.match(html,/<strong>14<\/strong><span>Scrapped pieces<\/span>/);assert.match(html,/<strong>1<\/strong><span>Scrap reports to review<\/span>/);
  w.parts[0].scrapEvents[0].acknowledgedAt='2026-12-01T13:00:00Z';html=adminOverview(w,'robot-1');assert.match(html,/<strong>14<\/strong><span>Scrapped pieces<\/span>/);assert.match(html,/<strong>0<\/strong><span>Scrap reports to review<\/span>/);
 });
+test('Needs attention keeps every review action across projects, counts reports, and removes resolved items',()=>{
+ const w=fixture(),base={...w.parts[0],due:'',plannedStart:'',completedQty:0};
+ w.parts=Array.from({length:10},(_,i)=>({...base,id:'review-'+i,name:'Review <'+i+'>',projectId:i===9?'robot-2':'robot-1',due:i===0?'2026-11-01':'',blocked:i===2}));
+ for(const p of w.parts)p.moveRequest={id:'request-'+p.id,from:'Not Started',to:'Cutting',worker:'Alex',requestedAt:'2026-11-30T12:00:00Z',snapshot:moveSnapshot(p)};
+ w.parts[1].material='Changed since request';
+ w.parts[9].scrapEvents=Array.from({length:10},(_,i)=>({id:'report-'+i,by:'alex@test',worker:'Alex',at:'2026-11-30T12:00:00Z',reason:'Wrong <size>'}));
+ let html=adminOverview(w,'robot-1',{today:'2026-11-30'}),pane=html.slice(html.indexOf('<section class="overview-attention">'));
+ assert.match(pane,/Needs attention <span class="count-badge">22<\/span>/);
+ for(let i=0;i<10;i++){
+  assert.match(pane,new RegExp('data-review-move="review-'+i+'" data-decision="approve"'));
+  assert.match(pane,new RegExp('data-review-move="review-'+i+'" data-decision="return"'));
+  assert.match(pane,new RegExp('data-scrap-event="report-'+i+'"'));
+ }
+ assert.match(pane,/Part changed\. Return for a fresh check/);
+ assert.match(pane,/Review &lt;0&gt;|Wrong &lt;size&gt;/);assert.doesNotMatch(pane,/<size>|<h2>Stage move requests|<h2>Scrap notifications|admin-section move-review-queue/);
+ delete w.parts[0].moveRequest;w.parts[9].scrapEvents[0].acknowledgedAt='2026-11-30T13:00:00Z';
+ pane=adminOverview(w,'robot-1',{today:'2026-11-30'}).split('<section class="overview-attention">')[1];
+ assert.match(pane,/count-badge">20<\/span>/);assert.doesNotMatch(pane,/data-review-move="review-0"|data-scrap-event="report-0"/);
+ w.parts.forEach(p=>{delete p.moveRequest;delete p.scrapEvents;p.due='';p.blocked=false;});
+ assert.match(adminOverview(w,'robot-1',{today:'2026-11-30'}),/No items need attention/);
+});
+
 test('planning dates reject impossible or backwards plans, survive shared saves and remain admin-only',async()=>{
  const w=fixture();for(const patch of [{plannedStart:'2026-02-30'},{plannedStart:'2026-12-09',due:'2026-12-08'},{plannedStart:42}])assert.equal(validWorkspace({...w,parts:[{...w.parts[0],...patch}]}),false);
  const env={DB:localDatabase(),ADMIN_EMAILS:'admin@test.local'},request=(workspace,revision,email)=>new Request('https://app.test/api/workspace',{method:'PUT',headers:{'Content-Type':'application/json','oai-authenticated-user-id':email,'oai-authenticated-user-email':email},body:JSON.stringify({workspace,baseRevision:revision})});
