@@ -85,14 +85,30 @@ export function mergeOnshapeCots(workspace,incoming,idFactory=()=>crypto.randomU
  return {workspace:{...workspace,cots},added,updated,unchanged,conflicts:[...new Set(conflicts)],conflictDetails};
 }
 
+export function applyImportSetup(workspace,data){
+ const setup=data.importSetup;if(!setup)return workspace;
+ const process=String(setup.process||'').trim();
+ if(process&&!['Mill','CNC Mill','Lathe','CNC Lathe','CNC Router','Laser','Other'].includes(process))throw Error('Choose a process from the list.');
+ const keys=new Set((data.parts||[]).map(p=>p.key));
+ return {...workspace,parts:workspace.parts.map(p=>{
+  if(p.revisionArchived||p.status==='Done'||p.sourceMissing||!keys.has(p.onshape?.key)||data.projectId&&p.projectId&&p.projectId!==data.projectId)return p;
+  const next={...p,readiness:{...p.readiness}};
+  if(process&&process!==p.process){next.process=process;next.readiness.setupReady=false;}
+  for(const key of ['drawingReviewed','materialReady','setupReady'])if(setup.readiness?.[key]===true){
+   if(!next.number?.trim()||!next.material?.trim()||!next.process?.trim())throw Error('Set a part number, material and process on every selected manufacturing part before confirming readiness.');
+   next.readiness[key]=true;
+  }
+  return next;
+ })};
+}
 export function mergeOnshapeBom(workspace,data,idFactory){
  const manufactured=mergeOnshapeParts(workspace,data.parts,idFactory);
  const purchased=mergeOnshapeCots(manufactured.workspace,data.cots||[],idFactory);
- const mapped=applyImportSubsystems(purchased.workspace,(data.parts||[]).map(p=>p.key),data.projectId,data.subsystemRules);
- for(const part of mapped.parts){const before=workspace.parts.find(p=>p.id===part.id),source=purchased.workspace.parts.find(p=>p.id===part.id);if(before&&source&&before.subsystem!==part.subsystem&&JSON.stringify(before)===JSON.stringify(source)){manufactured.updated++;manufactured.unchanged--;}}
+ const mapped=applyImportSetup(applyImportSubsystems(purchased.workspace,(data.parts||[]).map(p=>p.key),data.projectId,data.subsystemRules),data);
+ for(const part of mapped.parts){const before=workspace.parts.find(p=>p.id===part.id),source=purchased.workspace.parts.find(p=>p.id===part.id);if(before&&source&&JSON.stringify(before)!==JSON.stringify(part)&&JSON.stringify(before)===JSON.stringify(source)){manufactured.updated++;manufactured.unchanged--;}}
  purchased.workspace=mapped;
  if(data.projectId&&data.subsystemRules)purchased.workspace.subsystemRules={...workspace.subsystemRules,[data.projectId]:data.subsystemRules};
- const incoming=new Set([...(data.parts||[]),...(data.cots||[])].map(p=>p.key));const preview=[];for(const kind of ['parts','cots'])for(const item of purchased.workspace[kind]){if(!item.revisionArchived&&item.onshape?.key&&!data.partial&&(!data.sourceKeys||data.sourceKeys.includes(bomSourceIdentity(item.onshape.key)))&&(!incoming.has(item.onshape.key)||kind==='parts'&&item.sourceMissing)){item.sourceMissing=true;preview.push({id:item.id,name:item.name,change:'No longer in BOM; retained for review'});}const old=(workspace[kind]||[]).find(p=>p.id===item.id);if(!old)preview.push({id:item.id,name:item.name,change:'New record'});else{const fields=(kind==='parts'?['name','number','material','color','quantity','subsystem']:['name','number','needed']).filter(k=>old[k]!==item[k]);if(fields.length)preview.push({id:item.id,name:item.name,change:fields.map(k=>k+': '+old[k]+' → '+item[k]).join(', ')});}if(kind==='parts'&&(!item.material||!item.process))preview.push({id:item.id,name:item.name,change:'Missing material or process; requires shop setup'});}
+ const incoming=new Set([...(data.parts||[]),...(data.cots||[])].map(p=>p.key));const preview=[];for(const kind of ['parts','cots'])for(const item of purchased.workspace[kind]){if(!item.revisionArchived&&item.onshape?.key&&!data.partial&&(!data.sourceKeys||data.sourceKeys.includes(bomSourceIdentity(item.onshape.key)))&&(!incoming.has(item.onshape.key)||kind==='parts'&&item.sourceMissing)){item.sourceMissing=true;preview.push({id:item.id,name:item.name,change:'No longer in BOM; retained for review'});}const old=(workspace[kind]||[]).find(p=>p.id===item.id);if(!old)preview.push({id:item.id,name:item.name,change:'New record'});else{const fields=(kind==='parts'?['name','number','material','color','quantity','subsystem','process','readiness']:['name','number','needed']).filter(k=>JSON.stringify(old[k])!==JSON.stringify(item[k]));if(fields.length)preview.push({id:item.id,name:item.name,change:fields.map(k=>k==='readiness'?'Readiness confirmations updated':k+': '+old[k]+' → '+item[k]).join(', ')});}if(kind==='parts'&&(!item.material||!item.process))preview.push({id:item.id,name:item.name,change:'Missing material or process; requires shop setup'});}
  return {preview,colorWarnings:data.colorWarnings||[],workspace:purchased.workspace,manufactured,purchased,added:manufactured.added+purchased.added,updated:manufactured.updated+purchased.updated,unchanged:manufactured.unchanged+purchased.unchanged,conflicts:[...manufactured.conflicts,...purchased.conflicts],conflictDetails:[...manufactured.conflictDetails,...purchased.conflictDetails],sharedNumbers:manufactured.sharedNumbers};
 }
 

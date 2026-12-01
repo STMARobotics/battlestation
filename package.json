@@ -8,14 +8,24 @@
     "build": "node scripts/build-worker.mjs",
     "test": "node --test test/*.test.js",
     "check": "node --check dist/app.js && node --check dist/model.js && node --check worker/onshape-api.js",
-    "build:netlify": "node scripts/build-netlify.mjs"
+    "build:netlify": "node scripts/build-netlify.mjs",
+    "build:aws": "node scripts/build-aws.mjs",
+    "aws:synth": "node aws/cdk/app.mjs",
+    "dev:student": "node scripts/serve-workflow-test.mjs"
   },
   "dependencies": {
     "@netlify/database": "2.0.3",
-    "@netlify/identity": "2.0.1"
+    "@netlify/identity": "2.0.1",
+    "@aws-sdk/client-dynamodb": "3.1181.0",
+    "@aws-sdk/client-s3": "3.1181.0",
+    "@aws-sdk/client-ssm": "3.1181.0",
+    "google-auth-library": "11.3.4"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1",
+    "aws-cdk": "2.1149.0"
   },
   "engines": {
     "node": ">=24"

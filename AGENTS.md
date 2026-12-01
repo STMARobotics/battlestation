@@ -10,3 +10,5 @@
 - Do not replace the server-backed application with a static-only deployment. Preserve shared storage, server-side permissions, and the approved read-only Onshape BOM integration.
 
 - The user approved public viewing of the Netlify board on 2026-11-23. Sign-in is required only for changes. Keep audit history, removed records, CAD identities and purchasing references out of the public response. Google sign-in was not approved and remains disabled. The original Sites audience remains unchanged.
+
+- AWS migration preparation and Google Workspace SSO were requested on 2026-11-30. Production hostname: `manufacturing.7028robotics.com`; isolated preview hostname: `manufacturing-preview.7028robotics.com`. Google SSO is approved for the AWS adapter. Netlify account settings remain unchanged until an explicit cutover. Prepare locally on `preview`; do not create AWS resources, change DNS, transfer records or secrets, or release production implicitly.

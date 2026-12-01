@@ -4,13 +4,18 @@ import {operationalKey} from './operations.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const input=(name,label,value,type='text',extra='')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" maxlength="500" ${extra}></label>`;
 const select=(name,label,values,value)=>`<label>${label}<select name="${name}">${values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v||'Unassigned')}</option>`).join('')}</select></label>`;
+export const PROCESS_OPTIONS=Object.freeze(['Mill','CNC Mill','Lathe','CNC Lathe','CNC Router','Laser','Other']);
+export function processField(value='',label='Process'){
+ const selected=PROCESS_OPTIONS.find(option=>option.toLowerCase()===String(value).trim().toLowerCase())||value;
+ return `<label>${esc(label)}<select name="process" aria-label="${esc(label)}"><option value="" ${!selected?'selected':''}>Choose process</option>${PROCESS_OPTIONS.map(option=>`<option value="${option}" ${option===selected?'selected':''}>${option}</option>`).join('')}${selected&&!PROCESS_OPTIONS.includes(selected)?`<option value="${esc(selected)}" selected>Current: ${esc(selected)}</option>`:''}</select></label>`;
+}
 export function partDetailsFields(part,students,canManage=false){
  if(!canManage)return `<div class="part-overview"><p>${partColorDot(part.color)}${esc(part.number||'No part number')} · ${esc(part.status)}</p><p>${esc(part.subsystem||'No subsystem')} · ${esc(part.assignedTo||part.owner||'Unassigned')}</p><p>${esc(part.material||'Material not set')} · ${esc(part.process||'Process not set')}</p></div>`;
  const assigned=part.assignedTo||'',names=[...new Set([...students.filter(s=>s.active).map(s=>s.name),...(assigned?[assigned]:[])])].sort();
  return '<section class="part-details-section"><div class="form-grid">'+
  `<label class="full">Part name<input name="name" value="${esc(part.name)}" maxlength="500" required></label>`+
  input('number','Part number',part.number)+input('subsystem','Subsystem',part.subsystem)+
- input('material','Material',part.material)+input('process','Process',part.process)+
+ input('material','Material',part.material)+processField(part.process)+
  select('assignedTo','Assigned student',['',...names],assigned)+select('status','Stage',STATUSES,part.status)+
  input('due','Due date',part.due,'date')+`<label>Color<select name="color"><option value="">Not specified</option>${PART_COLOR_PALETTE.map(c=>`<option value="${c.value}" ${c.value===part.color?'selected':''}>${c.label}</option>`).join('')}</select></label>`+
  '</div><details class="part-more-details"><summary>More part details</summary><div class="form-grid">'+

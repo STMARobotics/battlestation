@@ -10,3 +10,8 @@ dist/.openai/
 .env
 .env.*
 !.env.example
+
+aws-public/
+aws-build/
+cdk.out/
+aws/cdk/config.local.json

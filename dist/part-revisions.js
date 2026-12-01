@@ -2,6 +2,7 @@ export const partVersion=p=>p.revisionNumber||1;
 export function createPartRevision(workspace,id,idFactory=()=>crypto.randomUUID(),at=new Date().toISOString()){
  const source=workspace.parts.find(p=>p.id===id);
  if(!source)throw Error('This part no longer exists. Refresh the board.');
+ if(source.moveRequest)throw Error('Review the pending stage move before creating a revision.');
  if(source.revisionArchived||source.supersededBy)throw Error('Open the latest version before creating another revision.');
  if(source.onshape&&source.quantity>1&&source.onshape.instance===undefined)throw Error('Import this BOM batch once to create individual cards before making a revision.');
  const revisionNumber=partVersion(source)+1,revisionFamilyId=source.revisionFamilyId||source.id,newId=idFactory();
@@ -11,7 +12,7 @@ export function createPartRevision(workspace,id,idFactory=()=>crypto.randomUUID(
   blocked:false,blockReason:'',blockOwner:'',blockNext:'',blockDate:'',blockExpected:'',dependency:'',notes:'',
   readiness:{drawingReviewed:false,materialReady:false,setupReady:false},sourceMissing:false,
   createdAt:at,updatedAt:at,history:[{at,worker:'',label:'V'+revisionNumber+' created from V'+partVersion(source)}]};
- delete copy.supersededBy;delete copy.shortCloseReason;delete copy.approval;delete copy.acceptedQty;
+ delete copy.moveRequest;delete copy.lastMoveReview;delete copy.supersededBy;delete copy.shortCloseReason;delete copy.approval;delete copy.acceptedQty;
  return {workspace:{...workspace,parts:workspace.parts.map(p=>p.id===id?{...p,revisionFamilyId,revisionNumber:partVersion(p),revisionArchived:true,supersededBy:newId}:p).concat(copy)},part:copy};
 }
 export function validPartRevisions(parts){

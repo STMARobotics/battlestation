@@ -1,3 +1,4 @@
+import {stageRequestChange} from '../dist/stage-requests.js';
 import {createPartRevision,validPartRevisions} from '../dist/part-revisions.js';
 import {demand,mergeConcurrent,auditChanges} from '../dist/operations.js';
 import {readinessIssues,localDateKey} from '../dist/manufacturing.js';
@@ -18,7 +19,7 @@ function preservedBatchSplits(previous,next){
  return preserved;
 }
 export function sessionIdentity(request,env){const email=(request.headers.get('oai-authenticated-user-email')||'').trim().toLowerCase(),id=request.headers.get('oai-authenticated-user-id')||'';const admins=String(env.ADMIN_EMAILS||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean);const isAdmin=!!(id&&email&&admins.includes(email)),listed=key=>String(env[key]||'').toLowerCase().split(',').map(s=>s.trim()).includes(email),role=isAdmin?'admin':listed('VIEWER_EMAILS')?'viewer':listed('LEAD_EMAILS')?'lead':'member';return {authenticated:!!(id&&email),email,id,isAdmin,role};}
-const MEMBER_FIELDS=new Set(['completedQty','readiness','blocked','blockReason','notes','history','updatedAt','reworkQty','scrapQty','blockOwner','blockNext','blockDate','blockExpected','dependency']);
+const MEMBER_FIELDS=new Set(['completedQty','blocked','blockReason','notes','history','updatedAt','reworkQty','scrapQty','blockOwner','blockNext','blockDate','blockExpected','dependency']);
 export function memberCanSave(before,next){
  for(const key of new Set([...Object.keys(before),...Object.keys(next)]))if(!['parts','cots','materials','projects','students'].includes(key)&&JSON.stringify(before[key])!==JSON.stringify(next[key]))return false;
  if(JSON.stringify(before.students)!==JSON.stringify(next.students))return false;
@@ -42,14 +43,20 @@ export async function workspaceApi(request,env){
  const restoring=body.action==='restore';if(restoring&&!who.isAdmin)return reply({error:'Only admins can restore a backup.'},403);
  let next;
  if(url.pathname==='/api/reviews')return reply({error:'Reviews have been retired. Only admins may move parts between stages.'},410);
- if(url.pathname==='/api/revisions'&&request.method==='POST'){
+ if(['/api/moves','/api/moves/review'].includes(url.pathname)&&request.method==='POST'){
+  try{next=stageRequestChange(previous,body,who,url.pathname==='/api/moves/review');}catch(error){return reply({error:error.message},error.status||400);}
+ }else if(url.pathname==='/api/revisions'&&request.method==='POST'){
   if(!who.isAdmin)return reply({error:'Only admins can create part revisions.'},403);
   const source=previous.parts.find(p=>p.id===body.id);if(!source)return reply({error:'Part not found.'},404);
+  if(source.moveRequest)return reply({error:'Review the pending stage move before creating a revision.'},409);
   if(source.supersededBy)return reply({workspace:previous,revision:row.revision,isAdmin:true,role:who.role,initialized:true,createdPartId:source.supersededBy});
   try{next=normalizeAssignments(createPartRevision(previous,body.id).workspace);}catch(err){return reply({error:err.message},400);}
  }else if(url.pathname==='/api/workspace'&&request.method==='PUT'){
   if(!validWorkspace(body.workspace))return reply({error:'Invalid workspace data.'},400);
   next=normalizeAssignments(body.workspace);
+  if(!restoring&&next.parts.some(p=>['moveRequest','lastMoveReview'].some(k=>JSON.stringify(p[k])!==JSON.stringify(previous.parts.find(x=>x.id===p.id)?.[k]))))return reply({error:'Stage requests and reviews must use the review queue.'},403);
+  if(!restoring&&previous.parts.some(p=>p.moveRequest&&!next.parts.some(x=>x.id===p.id)))return reply({error:'Review pending moves before removing a part.'},409);
+  for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(restoring){delete p.moveRequest;delete p.lastMoveReview;if(old?.lastMoveReview)p.lastMoveReview=old.lastMoveReview;if(old?.moveRequest)p.moveRequest=old.moveRequest;}if(p.moveRequest&&(restoring||old?.status!==p.status)){p.lastMoveReview={id:p.moveRequest.id,from:p.moveRequest.from,to:p.moveRequest.to,worker:p.moveRequest.worker,decision:'cancelled',reason:restoring?'Backup restored':'Stage changed by admin',reviewedBy:who.email,reviewedAt:new Date().toISOString()};delete p.moveRequest;}}
   if(!restoring&&previous.parts.some(old=>old.revisionArchived&&(()=>{const p=next.parts.find(x=>x.id===old.id);return !p||[...new Set([...Object.keys(old),...Object.keys(p)])].some(k=>JSON.stringify(old[k])!==JSON.stringify(p[k]));})()))return reply({error:'Previous revisions are historical records. Open the current version to make changes.'},400);
   if(!who.isAdmin&&(!row||!memberCanSave(previous,next)))return reply({error:'Only admins can change projects, assignments, or part details.'},403);
   if(next.parts.some(p=>!p.revisionArchived&&p.status!=='Done'&&p.assignedTo&&!next.students.some(s=>s.active&&s.name===p.assignedTo)))return reply({error:'Advance assignments must use an active student.'},400);
@@ -67,13 +74,14 @@ export async function workspaceApi(request,env){
    if(p.status==='Done'&&p.completedQty<demand(p)&&p.status!==old?.status&&(!who.isAdmin||!p.shortCloseReason?.trim()))return reply({error:'An incomplete batch requires an admin short-close reason.'},400);
    if(p.shortCloseReason!==old?.shortCloseReason&&!who.isAdmin)return reply({error:'Only an admin may short-close work.'},403);
   }
-  // Stage changes are the administrator's sign-off; there is no separate review state.
+  // Direct admin moves are signed off immediately; student moves use the queue.
  }else return reply({error:'Not found'},404);
  if(!who.isAdmin&&next.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);
+ if(!validWorkspace(next))return reply({error:'Check quantities, readiness and part data before saving.'},400);
  if(!validPartRevisions(next.parts))return reply({error:'Invalid part revision links.'},400);
  for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(old&&(old.revisionArchived||url.pathname==='/api/revisions'&&p.id===body.id))continue;const changes=auditChanges({parts:old?[old]:[]},{parts:[p]},who.email);if(changes.length)p.history=[...new Map([...(old?.history||[]),...(who.isAdmin?(p.history||[]):[])].map(h=>[JSON.stringify(h),h])).values(),{at:new Date().toISOString(),worker:who.email,label:Object.keys(changes[0].changes).join(', ')+' updated'}].slice(-50);}
  next={...next,auditLog:[...(previous.auditLog||[]),...(restoring?(next.auditLog||[]).filter(a=>!(previous.auditLog||[]).some(b=>JSON.stringify(a)===JSON.stringify(b))).map(a=>({...a,restoredBy:who.email})):[]),...auditChanges(previous,next,who.email),...(restoring?[{kind:'workspace',id:'team',name:'Backup restored',actor:who.email,at:new Date().toISOString(),changes:{parts:{before:previous.parts.length,after:next.parts.length},cots:{before:previous.cots.length,after:next.cots.length}}}]:[])],recordTombstones:[...(previous.recordTombstones||[]),...['parts','cots'].flatMap(kind=>previous[kind].filter(p=>!next[kind].some(x=>x.id===p.id)).map(record=>({kind,record,removedBy:who.email,at:new Date().toISOString()})))]};
  const revision=(row?.revision||0)+1;const statement=row?env.DB.prepare('UPDATE workspace_state SET state_json = ?, revision = ? WHERE id = ? AND revision = ?').bind(JSON.stringify(next),revision,'team',row.revision):env.DB.prepare('INSERT OR IGNORE INTO workspace_state (id,state_json,revision) VALUES (?,?,?)').bind('team',JSON.stringify(next),revision);
  const result=await statement.run();if(result.meta?.changes!==1)return reply({error:'Workspace changed. Reload and try again.'},409);
- return reply({workspace:next,revision,isAdmin:who.isAdmin,role:who.role,initialized:true,...(url.pathname==='/api/revisions'?{createdPartId:next.parts.find(p=>p.revisionOf===body.id)?.id}:{})});
+ return reply({workspace:next,revision,isAdmin:who.isAdmin,role:who.role,identity:{email:who.email,id:who.id},initialized:true,...(url.pathname==='/api/revisions'?{createdPartId:next.parts.find(p=>p.revisionOf===body.id)?.id}:{})});
 }
