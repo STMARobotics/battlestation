@@ -46,6 +46,7 @@ jobs:
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AWS_HOSTED_ZONE_ID: ${{ vars.AWS_HOSTED_ZONE_ID }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      PUNCHER_TABLE_ARN: ${{ vars.PUNCHER_TABLE_ARN }}
       ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
       CDK_DEFAULT_REGION: us-east-2
     steps:

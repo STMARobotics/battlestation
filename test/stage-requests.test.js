@@ -30,7 +30,7 @@ test('request permissions, linked identity, assignment, readiness and stage orde
   [()=>{},'Cutting','unlinked@test.local',403],
   [w=>{w.students[0].active=false;w.parts[0].assignedTo='';},'Cutting','alex@test.local',403],
   [w=>{w.students.push({id:'other',name:'Other',active:true});w.parts[0].assignedTo='Other';},'Cutting','alex@test.local',403],
-  [w=>w.parts[0].readiness={...ready,setupReady:false},'Cutting','alex@test.local',400],
+  [w=>w.parts[0].readiness={...ready,materialReady:false},'Cutting','alex@test.local',400],
   [()=>{},'Done','alex@test.local',400],
   [w=>{w.projects[0].archived=true;w.onshapeProjectId='';},'Cutting','alex@test.local',400]
  ]){const {env,data}=await boot(change);assert.equal((await move(env,data,to,{},email)).status,status);}
@@ -55,7 +55,7 @@ test('My work excludes historical and archived work and includes pending unassig
 });
 test('import batch setup is explicit, scoped to selected current cards, and absent from automatic imports',()=>{
  let w=fixture();w.parts=[];const rows=[{key:'one',number:'7028-26-2-1004',name:'Rail',quantity:2,material:'Aluminum',cad:'https://cad.onshape.com/documents/test/w/test/e/test'},{key:'two',number:'7028-26-2-2004',name:'Plate',quantity:1,material:'Aluminum',cad:'https://cad.onshape.com/documents/test/w/test/e/test'}];let id=0;
- const source={parts:rows,cots:[],projectId:'robot-1'},selected=selectedBom(source,['one']);selected.importSetup={process:'CNC Mill',readiness:ready};let result=mergeOnshapeBom(w,selected,()=>String(++id));assert.equal(result.workspace.parts.length,2);assert.ok(result.workspace.parts.every(p=>p.process==='CNC Mill'&&p.readiness.setupReady));
+ const source={parts:rows,cots:[],projectId:'robot-1'},selected=selectedBom(source,['one']);selected.importSetup={process:'CNC Mill',readiness:ready};let result=mergeOnshapeBom(w,selected,()=>String(++id));assert.equal(result.workspace.parts.length,2);assert.ok(result.workspace.parts.every(p=>p.process==='CNC Mill'&&p.readiness.materialReady));
  w=result.workspace;w.parts.push({...w.parts[0],id:'history',revisionArchived:true,process:'Lathe',readiness:{...ready,setupReady:false}});w.parts.push({...w.parts[0],id:'otherproject',projectId:'robot-2',process:'Lathe'});
  result=mergeOnshapeBom(w,{...selected,importSetup:{process:'Laser',readiness:ready}},()=>String(++id));assert.equal(result.workspace.parts.find(p=>p.id==='history').process,'Lathe');assert.equal(result.workspace.parts.find(p=>p.id==='otherproject').process,'Lathe');
  const automatic=mergeOnshapeBom(fixture(),source,()=>String(++id));assert.ok(automatic.workspace.parts.filter(p=>p.onshape?.key).every(p=>!p.readiness.setupReady&&p.process===''));

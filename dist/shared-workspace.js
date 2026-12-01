@@ -28,5 +28,5 @@ export function sharedWorkspace({getLocal,onLoad,onRole,onError,onStatus=()=>{},
  }
  const timer=setInterval(async()=>{if(!ready||pending||document.hidden||document.querySelector('dialog[open]'))return;try{const d=await request('GET','/api/workspace');if(d.revision!==revision)loaded(d);else lastRefresh=new Date().toISOString();status('Saved');}catch(e){ready=false;status(e.offline?'Offline':'Refresh failed');}},10000);
  window.addEventListener('online',()=>{if(!failed)start();else status('Changes waiting to sync');});window.addEventListener('offline',()=>{ready=false;status('Offline · editing unavailable');});window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
- return {start,save,saveConfirmed,retry,resolve,createRevision,requestMove:body=>moveAction('/api/moves',body),reviewMove:body=>moveAction('/api/moves/review',body),get ready(){return ready&&!pending&&role!=='viewer';}};
+ return {start,save,saveConfirmed,retry,resolve,createRevision,shopMove:body=>moveAction('/api/shop/moves',body),requestMove:body=>moveAction('/api/moves',body),reviewMove:body=>moveAction('/api/moves/review',body),get ready(){return ready&&!pending&&role!=='viewer';}};
 }

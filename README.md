@@ -1,6 +1,6 @@
 # BattleStation
 
-A project management workspace for FRC Team 7028. Manufacturing, Prototyping, and Design are implemented; Assembly and Programming show Under construction. The dashboard selector stays in the top-left header, including Shop mode. The Netlify host installs the dependencies listed in package.json.
+A project management workspace for FRC Team 7028. Manufacturing, Prototyping, and Design are implemented; Assembly and Programming show Under construction. Shop mode opens a dedicated touch-friendly team task display. The Netlify host installs the dependencies listed in package.json.
 
 ## Prototyping workspace
 
@@ -100,3 +100,7 @@ Run `node scripts/build-worker.mjs`, then `node scripts/serve-workflow-test.mjs`
 ## AWS and Google SSO preparation
 
 BattleStation has a separate AWS build for CloudFront/private S3, HTTP API Gateway, Lambda, private versioned workspace snapshots, DynamoDB sessions/revision tracking and Google Workspace SSO. It preserves Manufacturing, Prototyping, Design and the current student move review queue. Run `npm run build:aws` and follow [the AWS setup and cutover guide](docs/aws.md). Production address: `manufacturing.7028robotics.com`; preview: `manufacturing-preview.7028robotics.com`. Deployment is manual and requires AWS/Google account configuration. Netlify remains available during preparation.
+
+## Shop attendance
+
+Shop mode uses Puncher check-ins and individual stage-move requests. See [Puncher setup and permissions](docs/puncher.md) for the optional read-only AWS connection and one-time admin student links.

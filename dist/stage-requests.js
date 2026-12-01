@@ -11,7 +11,7 @@ export function moveSnapshot(part){
  return JSON.stringify([...keys.map(k=>[k,part[k]??null]),['cadIdentity',part.onshape?.key??null]]);
 }
 function moveError(message,status=400){throw Object.assign(Error(message),{status});}
-export function stageRequestChange(workspace,body,who,review=false){
+export function stageRequestChange(workspace,body,who,review=false,stationStudentId=''){
  const part=workspace.parts.find(p=>p.id===body.id);
  if(!part)moveError('Part not found.',404);
  let updated;
@@ -24,7 +24,7 @@ export function stageRequestChange(workspace,body,who,review=false){
   if(body.decision==='return'&&!reason)moveError('Add a short reason so the student knows what to fix.');
   if(body.decision==='approve'){
    if(part.revisionArchived||moveSnapshot(part)!==pending.snapshot)moveError('This part changed after the request. Return it so the student can check and resubmit.',409);
-   const student=workspace.students.find(s=>s.id===pending.studentId&&s.active&&s.name===pending.worker&&s.email?.toLowerCase()===pending.requestedBy);
+   const student=workspace.students.find(s=>s.id===pending.studentId&&s.active&&s.name===pending.worker&&(pending.delegated===true||s.email?.toLowerCase()===pending.requestedBy));
    if(!student||workspace.projects.find(p=>p.id===part.projectId)?.archived)moveError('The student or project is no longer active. Return this request.');
    const withCount={...part,completedQty:pending.completedQty};
    updated=transitionPart({...withCount,owner:student.name,assignedTo:student.name},pending.to);
@@ -32,7 +32,8 @@ export function stageRequestChange(workspace,body,who,review=false){
   delete updated.moveRequest;
   updated.lastMoveReview={id:pending.id,from:pending.from,to:pending.to,worker:pending.worker,decision:body.decision,reason,reviewedBy:who.email,reviewedAt:new Date().toISOString()};
  }else{
-  const student=linkedStudent(workspace,who);
+  const delegated=!!stationStudentId&&who.isAdmin;
+  const student=delegated?workspace.students.find(s=>s.id===stationStudentId&&s.active):linkedStudent(workspace,who);
   if(!student)moveError('Ask an admin to link your sign-in email to an active student.',403);
   if(part.revisionArchived||part.sourceMissing||workspace.projects.find(p=>p.id===part.projectId)?.archived)moveError('Only current parts in active projects can move.');
   if(part.moveRequest)moveError('This part already has a move awaiting approval.',409);
@@ -44,7 +45,7 @@ export function stageRequestChange(workspace,body,who,review=false){
   const completedQty=body.to==='Done'?Number(body.completedQty):part.completedQty;
   if(!Number.isSafeInteger(completedQty)||completedQty<part.completedQty||completedQty>demand(part))moveError('Enter a valid number of good pieces.');
   if(body.to==='Done'&&completedQty!==demand(part))moveError('Record all required good pieces before requesting Done.');
-  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty}};
+  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty,...(delegated?{delegated:true}:{})}};
  }
  return {...workspace,parts:workspace.parts.map(p=>p.id===part.id?updated:p)};
 }

@@ -1,3 +1,4 @@
+import {validAttendanceLinks} from './attendance-links.js';
 import {validPartRevisions} from './part-revisions.js';
 import {validSubsystemRules} from './subsystem-rules.js';
 import {migrateOperations,validOperations,demand} from './operations.js';
@@ -24,11 +25,11 @@ export function startPart(part, worker='',target='Cutting') {
 }
 export function validWorkspace(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.parts) || !Array.isArray(data.materials)) return false;
-  if(!validOperations(data))return false;
+  if(!validAttendanceLinks(data)||!validOperations(data))return false;
   if(!validProjects(data)||!validPartRevisions(data.parts)||!validSubsystemRules(data)||!validPrototypes(data)||!validDesigns(data))return false;
   if(data.parts.some(p=>p&&p.color!==undefined&&!isPartColor(p.color)))return false;
   if(data.cots!==undefined&&!validCots(data.cots))return false;
-  if(data.parts.some(p=>p&&((p.completedQty!==undefined&&(!Number.isSafeInteger(p.completedQty)||p.completedQty<0||p.completedQty>demand(p)))||(p.readiness!==undefined&&(!p.readiness||typeof p.readiness!=='object'||Array.isArray(p.readiness)||!['drawingReviewed','materialReady','setupReady'].every(k=>typeof p.readiness[k]==='boolean')))||(p.history!==undefined&&(!Array.isArray(p.history)||p.history.length>50||!p.history.every(h=>h&&typeof h.at==='string'&&!Number.isNaN(Date.parse(h.at))&&typeof h.label==='string'&&h.label.length<=500&&typeof h.worker==='string'&&h.worker.length<=500))))))return false;
+  if(data.parts.some(p=>p&&((p.completedQty!==undefined&&(!Number.isSafeInteger(p.completedQty)||p.completedQty<0||p.completedQty>demand(p)))||(p.readiness!==undefined&&(!p.readiness||typeof p.readiness!=='object'||Array.isArray(p.readiness)||!['drawingReviewed','materialReady'].every(k=>typeof p.readiness[k]==='boolean')||(p.readiness.setupReady!==undefined&&typeof p.readiness.setupReady!=='boolean')))||(p.history!==undefined&&(!Array.isArray(p.history)||p.history.length>50||!p.history.every(h=>h&&typeof h.at==='string'&&!Number.isNaN(Date.parse(h.at))&&typeof h.label==='string'&&h.label.length<=500&&typeof h.worker==='string'&&h.worker.length<=500))))))return false;
   const textFields = (row, fields) => fields.every(field => typeof row[field] === 'string' && row[field].length <= 10000);
   const unique = rows => rows.every(row => row && typeof row === 'object' && (row.blocked===undefined||typeof row.blocked==='boolean') && (row.assignedTo===undefined||typeof row.assignedTo==='string'&&row.assignedTo.length<=500)) && new Set(rows.map(row => row.id)).size === rows.length;
   return unique(data.parts) && unique(data.materials) && data.parts.every(p => p && textFields(p, ['id','name','number','subsystem','owner','material','process','due','priority','status','notes','cad']) && p.id && p.name.trim() && Number.isSafeInteger(p.quantity) && p.quantity > 0 && [...STATUSES,...LEGACY_STATUSES].includes(p.status) && ['Low','Normal','High'].includes(p.priority) && (!p.due || /^\d{4}-\d{2}-\d{2}$/.test(p.due) && !Number.isNaN(Date.parse(p.due)))) && data.materials.every(m => m && textFields(m,['id','name','spec','unit','location']) && m.id && m.name.trim() && Number.isFinite(m.stock) && m.stock >= 0 && Number.isFinite(m.minimum) && m.minimum >= 0);

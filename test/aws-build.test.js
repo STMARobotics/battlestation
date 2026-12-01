@@ -36,3 +36,10 @@ test('large workspace transfers round-trip through binary API Gateway events wit
  const response=await lambdaResponse(Response.json({text}),'gzip, br');assert.equal(response.isBase64Encoded,true);assert.equal(response.headers['content-encoding'],'gzip');assert.equal(JSON.parse(gunzipSync(Buffer.from(response.body,'base64')).toString()).text,text);
  const bomb=gzipSync('x'.repeat(8000001)).toString('base64');assert.throws(()=>lambdaRequest({rawPath:'/api/workspace',headers:{'Content-Encoding':'gzip'},body:bomb,isBase64Encoded:true,requestContext:{http:{method:'PUT'}}},{ALLOWED_ORIGIN:'https://app.test'}),e=>e.status===413);
 });
+
+test('optional Puncher connection grants only scoped reads on the existing source and no new source resources',()=>{
+ const arn='arn:aws:dynamodb:us-east-2:111111111111:table/puncher-test',app=new App({outdir:'outputs/puncher-test-synthesis'}),{stack}=createManufacturingStacks(app,{...config,puncherTableArn:arn});app.synth();const template=Template.fromStack(stack),data=template.toJSON();template.resourceCountIs('AWS::DynamoDB::Table',2);
+ const statements=Object.values(data.Resources).filter(r=>r.Type==='AWS::IAM::Policy').flatMap(r=>r.Properties.PolicyDocument.Statement).filter(s=>JSON.stringify(s.Resource).includes('puncher-test'));
+ assert.equal(statements.length,2);for(const s of statements){assert.ok([s.Action].flat().every(a=>['dynamodb:GetItem','dynamodb:Query'].includes(a)));assert.ok(s.Condition);assert.ok([arn,arn+'/index/GSI1'].includes(s.Resource));}
+ const fn=Object.values(data.Resources).find(r=>r.Type==='AWS::Lambda::Function'&&r.Properties.Handler==='index.handler');assert.equal(fn.Properties.Environment.Variables.PUNCHER_TABLE_ARN,arn);assert.throws(()=>validateAwsConfig({...config,puncherTableArn:arn+'/*'}),/exact/);
+});

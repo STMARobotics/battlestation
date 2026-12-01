@@ -5,7 +5,7 @@ import {readinessIssues,transitionPart,recordCompletion,productionSummary,logPar
 const ready=()=>({...makeDemo().parts[0],status:'Not Started',completedQty:0,readiness:{drawingReviewed:true,materialReady:true,setupReady:true}});
 test('readiness gates cutting even with an assigned worker; Not Started stays available',()=>{
  const p={...ready(),owner:'',assignedTo:'Jordan',readiness:{drawingReviewed:false,materialReady:false,setupReady:false}};
- assert.equal(readinessIssues(p).length,3);assert.throws(()=>transitionPart(p,'Cutting'),/Not ready/);
+ assert.equal(readinessIssues(p).length,2);assert.throws(()=>transitionPart(p,'Cutting'),/Not ready/);
  assert.equal(transitionPart({...p,status:'Not Started'},'Not Started').status,'Not Started');
  assert.equal(transitionPart(ready(),'Cutting').status,'Cutting');
  for(const delta of [{material:''},{process:''},{number:''},{blocked:true}])assert.throws(()=>transitionPart({...ready(),...delta},'Cutting'),/Not ready/);

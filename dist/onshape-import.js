@@ -94,7 +94,7 @@ export function applyImportSetup(workspace,data){
   if(p.revisionArchived||p.status==='Done'||p.sourceMissing||!keys.has(p.onshape?.key)||data.projectId&&p.projectId&&p.projectId!==data.projectId)return p;
   const next={...p,readiness:{...p.readiness}};
   if(process&&process!==p.process){next.process=process;next.readiness.setupReady=false;}
-  for(const key of ['drawingReviewed','materialReady','setupReady'])if(setup.readiness?.[key]===true){
+  for(const key of ['drawingReviewed','materialReady'])if(setup.readiness?.[key]===true){
    if(!next.number?.trim()||!next.material?.trim()||!next.process?.trim())throw Error('Set a part number, material and process on every selected manufacturing part before confirming readiness.');
    next.readiness[key]=true;
   }

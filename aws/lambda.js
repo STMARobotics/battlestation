@@ -1,3 +1,4 @@
+import {createPuncherReader} from './puncher.js';
 import {DynamoDBClient} from '@aws-sdk/client-dynamodb';
 import {S3Client} from '@aws-sdk/client-s3';
 import {SSMClient} from '@aws-sdk/client-ssm';
@@ -41,7 +42,7 @@ export async function lambdaResponse(response,acceptEncoding=''){
  if(Buffer.byteLength(body)>4_500_000)return lambdaResponse(Response.json({error:'A compressed connection is required for this workspace. Use a current browser.'},{status:413}));
  return {statusCode:response.status,headers,...(cookies.length?{cookies}:{}),body,isBase64Encoded:false};
 }
-export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom=(settings,fetcher,options)=>readOnshapeParts(settings,fetcher,{...options,timeoutMs:22000}),readVendor,readCatalog}){
+export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom=(settings,fetcher,options)=>readOnshapeParts(settings,fetcher,{...options,timeoutMs:22000}),readVendor,readCatalog,attendance}){
  if(!['preview','production'].includes(env.DEPLOYMENT_STAGE))throw Error('Choose an explicit AWS deployment stage.');
  const readParameter=parameterReader(ssm);
  const authentication=auth||googleAuthentication({env,store:awsAuthStore(dynamo,env.AUTH_TABLE),readParameter});
@@ -56,7 +57,7 @@ export function createAwsHandler({env,dynamo,s3,ssm,auth,readBom=(settings,fetch
     return lambdaResponse(authResponse);
    }
    const database=awsWorkspaceDatabase({dynamo,s3,table:env.WORKSPACE_TABLE,bucket:env.WORKSPACE_BUCKET,namespace:'manufacturing:'+env.DEPLOYMENT_STAGE});
-   const api=createHostedApi({getEnv:()=>env,getWorkspaceDatabase:()=>database,getOnshapeEnv:e=>onshapeEnvironment(e,readParameter),readBom,readVendor,readCatalog,getUser:async()=>{
+   const api=createHostedApi({getEnv:()=>env,getWorkspaceDatabase:()=>database,getOnshapeEnv:e=>onshapeEnvironment(e,readParameter),readBom,readVendor,readCatalog,getAttendance:()=>attendance||(env.PUNCHER_TABLE_ARN?createPuncherReader({tableArn:env.PUNCHER_TABLE_ARN}):null),getUser:async()=>{
     const identity=await authentication.user(request);if(!identity)return null;
     // Role grants are evaluated against current configuration/roster on every request.
     const row=await database.prepare('SELECT state_json, revision FROM workspace_state WHERE id = ?').bind('team').first();

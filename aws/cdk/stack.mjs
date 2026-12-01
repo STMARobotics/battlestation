@@ -13,12 +13,14 @@ import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as deployment from 'aws-cdk-lib/aws-s3-deployment';
 import path from 'node:path';
+import {puncherTable} from '../puncher.js';
 
 export function validateAwsConfig(config){
  if(!['preview','production'].includes(config.stage)||!/^\d{12}$/.test(config.account||'')||!/^us-[a-z]+-\d$/.test(config.region||'')||!/^Z[A-Z0-9]+$/.test(config.hostedZoneId||'')||!config.googleClientId?.endsWith('.apps.googleusercontent.com'))throw Error('Set an AWS account, region, stage, hosted zone and dedicated Google Web client ID.');
  const hostname=config.stage==='production'?'manufacturing.7028robotics.com':'manufacturing-preview.7028robotics.com';
  if(config.hostname&&config.hostname!==hostname)throw Error('The hostname must match the deployment stage.');
  const adminEmails=config.adminEmails||[];
+ if(config.puncherTableArn)puncherTable(config.puncherTableArn);
  if(!Array.isArray(adminEmails)||!adminEmails.length||adminEmails.some(email=>!/^\S+@\S+\.\S+$/.test(email)))throw Error('Configure the approved administrator emails before deployment.');
  return {...config,hostname,adminEmails,allowedDomain:'stmarobotics.org'};
 }
@@ -40,10 +42,14 @@ export function createManufacturingStacks(app,input){
  const fn=new lambda.Function(stack,'Api',{runtime:lambda.Runtime.NODEJS_24_X,architecture:lambda.Architecture.ARM_64,handler:'index.handler',code:lambda.Code.fromAsset(path.resolve('aws-build/lambda')),memorySize:512,timeout:cdk.Duration.seconds(29),logGroup:apiLog,environment:{
   DEPLOYMENT_STAGE:config.stage,ALLOWED_ORIGIN:'https://'+config.hostname,ALLOWED_DOMAIN:config.allowedDomain,
   GOOGLE_CLIENT_ID:config.googleClientId,GOOGLE_CLIENT_SECRET_PARAMETER:secretRoot+'/google-client-secret',ONSHAPE_PARAMETER:secretRoot+'/onshape',
-  ADMIN_EMAILS:config.adminEmails.join(','),WORKSPACE_TABLE:workspace.tableName,WORKSPACE_BUCKET:snapshots.bucketName,AUTH_TABLE:sessions.tableName
+  ADMIN_EMAILS:config.adminEmails.join(','),WORKSPACE_TABLE:workspace.tableName,WORKSPACE_BUCKET:snapshots.bucketName,AUTH_TABLE:sessions.tableName,...(config.puncherTableArn?{PUNCHER_TABLE_ARN:config.puncherTableArn}:{})
  }});
  workspace.grant(fn,'dynamodb:GetItem','dynamodb:PutItem','dynamodb:UpdateItem');
  sessions.grant(fn,'dynamodb:GetItem','dynamodb:PutItem','dynamodb:UpdateItem','dynamodb:DeleteItem');
+ if(config.puncherTableArn){
+  fn.addToRolePolicy(new iam.PolicyStatement({actions:['dynamodb:GetItem','dynamodb:Query'],resources:[config.puncherTableArn],conditions:{'ForAllValues:StringLike':{'dynamodb:LeadingKeys':['APP#PUNCHER','ACTIVE','USER#*','ATTENDANCE#*']}}}));
+  fn.addToRolePolicy(new iam.PolicyStatement({actions:['dynamodb:Query'],resources:[config.puncherTableArn+'/index/GSI1'],conditions:{'ForAllValues:StringEquals':{'dynamodb:LeadingKeys':['USERS']}}}));
+ }
  const prefix='manufacturing/'+config.stage+'/*';snapshots.grantRead(fn,prefix);
  fn.addToRolePolicy(new iam.PolicyStatement({actions:['s3:PutObject'],resources:[snapshots.arnForObjects(prefix)]}));
  const parameterArns=['google-client-secret','onshape'].map(key=>stack.formatArn({service:'ssm',resource:'parameter',resourceName:secretRoot.slice(1)+'/'+key}));

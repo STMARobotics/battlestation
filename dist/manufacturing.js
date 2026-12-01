@@ -1,5 +1,5 @@
 import {demand} from './operations.js';
-export const READINESS_CHECKS=[['drawingReviewed','Drawing / dimensions reviewed'],['materialReady','Material available'],['setupReady','Tools and setup ready']];
+export const READINESS_CHECKS=[['drawingReviewed','Drawing / dimensions reviewed'],['materialReady','Material available']];
 export const completedQuantity=p=>p.completedQty??(p.status==='Done'?p.quantity:0);
 export function localDateKey(date=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
 export function overdueDays(part,today=localDateKey()){
@@ -14,7 +14,7 @@ export function readinessIssues(p){
  if(!p.number?.trim())issues.push('Add a part number.');
  if(!p.material?.trim())issues.push('Set the material.');
  if(!p.process?.trim())issues.push('Set the manufacturing process.');
- for(const [key,label] of READINESS_CHECKS)if(p.readiness?.[key]!==true)issues.push((key==='materialReady'?'Material availability not confirmed':key==='drawingReviewed'?'Drawing / dimensions not reviewed':/print/i.test(p.process)?'Print orientation, slicing and printer setup not ready':/lathe/i.test(p.process)?'Workholding, tooling and lathe setup not ready':/cnc|router|mill/i.test(p.process)?'Workholding, tooling and toolpath setup not ready':'Tools and setup not ready')+'.');
+ for(const [key,label] of READINESS_CHECKS)if(p.readiness?.[key]!==true)issues.push((key==='materialReady'?'Material availability not confirmed':'Drawing / dimensions not reviewed')+'.');
  return issues;
 }
 export function logPartChange(part,patch,label,now=new Date().toISOString()){
