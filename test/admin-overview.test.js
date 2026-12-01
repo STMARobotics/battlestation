@@ -18,6 +18,17 @@ test('Gantt distinguishes saved plans, actual work and due-only markers without 
  const w=fixture(),t=projectTimeline(w,'robot-1',{today:'2026-11-30'});assert.equal(t.unscheduled,1);assert.equal(t.start,'2026-11-16');assert.equal(t.end,'2027-01-11');assert.equal(t.rows.find(r=>r.part.id==='planned').kind,'planned');const deadline=t.rows.find(r=>r.part.id==='due-only');assert.equal(deadline.kind,'deadline');assert.equal(deadline.start,'');assert.equal(deadline.width,0);assert.equal(t.rows.find(r=>r.part.id==='actual').start,'2026-11-28');assert.ok(t.rows.every(r=>r.left>=0&&r.left<=100&&r.width>=0));
  w.parts[0].plannedStart='2027-05-01';w.parts[0].due='2027-05-03';assert.equal(projectTimeline(w,'robot-1',{today:'2026-11-30'}).outside,1);assert.ok(projectTimeline(w,'robot-1',{today:'2026-11-30',allDates:true}).rows.some(r=>r.part.id==='planned'));
 });
+test('timeline orders unfinished work by due date, places undated work last in each group, and moves Done below all unfinished work',()=>{
+ const w=fixture(),base=w.parts[0];
+ w.parts.push({...base,id:'done-early',status:'Done',due:'2026-11-30'},{...base,id:'done-later',status:'Done',due:'2026-12-05'},{...base,id:'done-no-due',status:'Done',due:''},{...base,id:'same-due',due:'2026-12-04'},{...base,id:'future',plannedStart:'2027-05-01',due:'2027-05-03'},{...base,id:'historical',revisionArchived:true,due:'2026-12-01'});
+ const original=structuredClone(w),ids=options=>projectTimeline(w,'robot-1',{today:'2026-11-30',...options}).rows.map(r=>r.part.id);
+ assert.deepEqual(ids(),['due-only','same-due','planned','actual','done-early','done-later','done-no-due']);
+ assert.deepEqual(ids({allDates:true}),['due-only','same-due','planned','future','actual','done-early','done-later','done-no-due']);
+ assert.deepEqual(w,original);
+ w.parts.find(p=>p.id==='due-only').status='Done';
+ assert.deepEqual(ids(),['same-due','planned','actual','done-early','due-only','done-later','done-no-due']);
+ const html=adminOverview(w,'robot-1',{today:'2026-11-30'});assert.ok(html.indexOf('data-task="actual"')<html.indexOf('data-task="due-only"'));
+});
 test('project scrap totals retain historical and removed cards without double-counting restored records or other projects',()=>{
  const w=fixture();w.parts[0].scrapQty=2;w.parts[1].scrapQty=3;w.parts[4].scrapQty=100;
  w.parts.push({...w.parts[0],id:'historical',revisionArchived:true,scrapQty:4});
