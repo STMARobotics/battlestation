@@ -7,6 +7,7 @@ import {adminOverview} from '../dist/admin-overview.js';
 import {projectTimeline,subsystemProgress,currentProjectParts} from '../dist/planning.js';
 import {workspaceApi} from '../worker/workspace-api.js';
 import {localDatabase} from '../scripts/local-database.mjs';
+import {scrapTotal} from '../dist/scrap.js';
 function fixture(){const p={...makeDemo().parts[0],projectId:'robot-1',status:'Not Started',readiness:{drawingReviewed:true,materialReady:true},quantity:4,completedQty:0,owner:'',assignedTo:'',plannedStart:'',due:'',subsystem:'Drivetrain'};return normalizeAssignments({version:1,demo:false,materials:[],cots:[],parts:[{...p,id:'planned',plannedStart:'2026-11-29',due:'2026-12-08',completedQty:1},{...p,id:'due-only',due:'2026-12-04'},{...p,id:'actual',status:'Cutting',quantity:2,owner:'Alex',assignedTo:'Alex',history:[{at:'2026-11-28T20:00:00Z',label:'Cutting',worker:'Alex'}]},{...p,id:'undated',subsystem:'Intake'},{...p,id:'other',projectId:'robot-2',completedQty:4,status:'Done',owner:'Alex',assignedTo:'Alex'}],students:[{id:'a',name:'Alex',email:'alex@test.local',active:true}]});}
 test('admin completion and subsystems use good-piece counts, current cards and the selected project',()=>{
  const w=fixture();const summary=subsystemProgress(currentProjectParts(w,'robot-1'));assert.equal(summary[0].total,10);assert.equal(summary[0].finished,1);assert.equal(summary[0].percent,10);
@@ -16,6 +17,15 @@ test('admin completion and subsystems use good-piece counts, current cards and t
 test('Gantt distinguishes saved plans, actual work and due-only markers without inventing starts for unscheduled parts',()=>{
  const w=fixture(),t=projectTimeline(w,'robot-1',{today:'2026-11-30'});assert.equal(t.unscheduled,1);assert.equal(t.start,'2026-11-16');assert.equal(t.end,'2027-01-11');assert.equal(t.rows.find(r=>r.part.id==='planned').kind,'planned');const deadline=t.rows.find(r=>r.part.id==='due-only');assert.equal(deadline.kind,'deadline');assert.equal(deadline.start,'');assert.equal(deadline.width,0);assert.equal(t.rows.find(r=>r.part.id==='actual').start,'2026-11-28');assert.ok(t.rows.every(r=>r.left>=0&&r.left<=100&&r.width>=0));
  w.parts[0].plannedStart='2027-05-01';w.parts[0].due='2027-05-03';assert.equal(projectTimeline(w,'robot-1',{today:'2026-11-30'}).outside,1);assert.ok(projectTimeline(w,'robot-1',{today:'2026-11-30',allDates:true}).rows.some(r=>r.part.id==='planned'));
+});
+test('project scrap totals retain historical and removed cards without double-counting restored records or other projects',()=>{
+ const w=fixture();w.parts[0].scrapQty=2;w.parts[1].scrapQty=3;w.parts[4].scrapQty=100;
+ w.parts.push({...w.parts[0],id:'historical',revisionArchived:true,scrapQty:4});
+ w.recordTombstones=[{kind:'parts',record:{...w.parts[0],id:'removed',scrapQty:1}},{kind:'parts',record:{...w.parts[0],id:'removed',scrapQty:5}},{kind:'parts',record:{...w.parts[0],scrapQty:99}}];
+ w.parts[0].scrapEvents=[{id:'report',by:'alex@test',at:'2026-12-01T12:00:00Z',reason:'Wrong size'}];
+ assert.equal(scrapTotal(w,'robot-1'),14);assert.equal(scrapTotal(w,'robot-2'),100);
+ let html=adminOverview(w,'robot-1');assert.match(html,/<strong>14<\/strong><span>Scrapped pieces<\/span>/);assert.match(html,/<strong>1<\/strong><span>Scrap reports to review<\/span>/);
+ w.parts[0].scrapEvents[0].acknowledgedAt='2026-12-01T13:00:00Z';html=adminOverview(w,'robot-1');assert.match(html,/<strong>14<\/strong><span>Scrapped pieces<\/span>/);assert.match(html,/<strong>0<\/strong><span>Scrap reports to review<\/span>/);
 });
 test('planning dates reject impossible or backwards plans, survive shared saves and remain admin-only',async()=>{
  const w=fixture();for(const patch of [{plannedStart:'2026-02-30'},{plannedStart:'2026-12-09',due:'2026-12-08'},{plannedStart:42}])assert.equal(validWorkspace({...w,parts:[{...w.parts[0],...patch}]}),false);

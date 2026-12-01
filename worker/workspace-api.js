@@ -1,4 +1,5 @@
 import {reserveMachineClaims,machinePartOccupied,machineProcess,machineBatchFor} from '../dist/machines.js';
+import {markPartScrap,acknowledgeScrap} from '../dist/scrap.js';
 import {machineBatchAction} from './machine-actions.js';
 import {withoutAttendanceLinks} from '../dist/attendance-links.js';
 import {stageRequestChange,moveSnapshot} from '../dist/stage-requests.js';
@@ -59,7 +60,17 @@ export async function workspaceApi(request,env){
  const restoring=body.action==='restore';if(restoring&&!who.isAdmin)return reply({error:'Only admins can restore a backup.'},403);
  let next;
  if(url.pathname==='/api/reviews')return reply({error:'Reviews have been retired. Only admins may move parts between stages.'},410);
- if(url.pathname.startsWith('/api/machines/batches/')||url.pathname==='/api/shop/batches/move'){
+ if(['/api/scrap','/api/shop/scrap','/api/scrap/acknowledge'].includes(url.pathname)&&request.method==='POST'){
+  let studentId='';
+  if(url.pathname==='/api/shop/scrap'&&!who.isAdmin){
+   const student=previous.students.find(s=>s.active&&s.id===body.studentId);
+   if(!student)return reply({error:'Choose an active student for this card.'},403);
+   let presence;try{presence=await env.PUNCHER?.presence(previous);}catch{}
+   if(!presence?.presentStudentIds?.includes(student.id)||!(Date.parse(presence.validUntil)>Date.now()))return reply({error:'Confirm the assigned student is checked in before marking scrap in shop mode.'},409);
+   studentId=student.id;
+  }
+  try{next=url.pathname==='/api/scrap/acknowledge'?acknowledgeScrap(previous,body,who):markPartScrap(previous,body,who,studentId);}catch(error){return reply({error:error.message},error.status||400);}
+ }else if(url.pathname.startsWith('/api/machines/batches/')||url.pathname==='/api/shop/batches/move'){
   const action=url.pathname.split('/').at(-1);
   if(!['create','cancel','move'].includes(action))return reply({error:'Not found'},404);
   if(url.pathname==='/api/shop/batches/move'){
@@ -90,6 +101,8 @@ export async function workspaceApi(request,env){
  }else if(url.pathname==='/api/workspace'&&request.method==='PUT'){
   if(!validWorkspace(body.workspace))return reply({error:'Invalid workspace data.'},400);
   next=normalizeAssignments(body.workspace);
+  // Scrap reports are server records and survive backup restores and ordinary saves.
+  for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(!restoring&&JSON.stringify(p.scrapEvents)!==JSON.stringify(old?.scrapEvents))return reply({error:'Use Mark as scrap and the admin notification queue to update scrap reports.'},403);if(old?.scrapEvents)p.scrapEvents=old.scrapEvents;else delete p.scrapEvents;}
   if(!restoring&&JSON.stringify(previous.machineBatches)!==JSON.stringify(next.machineBatches))return reply({error:'Use the machine batch builder to create or cancel batches.'},403);
   if(!restoring&&previous.parts.some(p=>machinePartOccupied(p)&&machineProcess(p.process)&&!next.parts.some(x=>x.id===p.id)))return reply({error:'Finish or stop machine work before removing a part.'},409);
   if(!restoring&&next.parts.some(p=>['moveRequest','lastMoveReview'].some(k=>JSON.stringify(p[k])!==JSON.stringify(previous.parts.find(x=>x.id===p.id)?.[k]))))return reply({error:'Stage requests and reviews must use the review queue.'},403);
@@ -120,12 +133,12 @@ export async function workspaceApi(request,env){
   // Direct admin moves are signed off immediately; student moves use the queue.
  }else return reply({error:'Not found'},404);
  if(previous.adminAccess)next={...next,adminAccess:previous.adminAccess};else delete next.adminAccess;
- if(!who.isAdmin&&next.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);
+ if(!who.isAdmin&&!['/api/scrap','/api/shop/scrap'].includes(url.pathname)&&next.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);
  if(row){try{next=reserveMachineClaims(previous,next);}catch(error){return reply({error:error.message},409);}}
  for(const p of next.parts)if(p.moveRequest&&p.moveRequest.id!==previous.parts.find(old=>old.id===p.id)?.moveRequest?.id)p.moveRequest.snapshot=moveSnapshot(p);
  if(!validWorkspace(next))return reply({error:'Check quantities, readiness and part data before saving.'},400);
  if(!validPartRevisions(next.parts))return reply({error:'Invalid part revision links.'},400);
- for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(old&&(old.revisionArchived||url.pathname==='/api/revisions'&&p.id===body.id))continue;const changes=auditChanges({parts:old?[old]:[]},{parts:[p]},who.email);if(changes.length)p.history=[...new Map([...(old?.history||[]),...(who.isAdmin?(p.history||[]):[])].map(h=>[JSON.stringify(h),h])).values(),{at:new Date().toISOString(),worker:who.email,label:Object.keys(changes[0].changes).join(', ')+' updated'}].slice(-50);}
+ for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(old&&(old.revisionArchived||url.pathname==='/api/revisions'&&p.id===body.id))continue;const changes=auditChanges({parts:old?[old]:[]},{parts:[p]},who.email);if(changes.length)p.history=[...new Map([...(old?.history||[]),...(who.isAdmin?(p.history||[]):[])].map(h=>[JSON.stringify(h),h])).values(),{at:new Date().toISOString(),worker:who.email,label:['/api/scrap','/api/shop/scrap'].includes(url.pathname)?'Scrapped 1 piece; returned to queue. Admin notified.'+(p.scrapEvents.at(-1).reason?' Reason: '+p.scrapEvents.at(-1).reason:''):url.pathname==='/api/scrap/acknowledge'?'Scrap notification acknowledged':Object.keys(changes[0].changes).join(', ')+' updated'}].slice(-50);}
  next={...next,auditLog:[...(previous.auditLog||[]),...(restoring?(next.auditLog||[]).filter(a=>!(previous.auditLog||[]).some(b=>JSON.stringify(a)===JSON.stringify(b))).map(a=>({...a,restoredBy:who.email})):[]),...auditChanges(previous,next,who.email),...(restoring?[{kind:'workspace',id:'team',name:'Backup restored',actor:who.email,at:new Date().toISOString(),changes:{parts:{before:previous.parts.length,after:next.parts.length},cots:{before:previous.cots.length,after:next.cots.length},prototypes:{before:previous.prototypes.length,after:next.prototypes.length},designs:{before:previous.designs.length,after:next.designs.length}}}]:[])],recordTombstones:[...(previous.recordTombstones||[]),...['parts','cots','prototypes','designs'].flatMap(kind=>previous[kind].filter(p=>!next[kind].some(x=>x.id===p.id)).map(record=>({kind,record,removedBy:who.email,at:new Date().toISOString()})))]};
  const revision=(row?.revision||0)+1;const statement=row?env.DB.prepare('UPDATE workspace_state SET state_json = ?, revision = ? WHERE id = ? AND revision = ?').bind(JSON.stringify(next),revision,'team',row.revision):env.DB.prepare('INSERT OR IGNORE INTO workspace_state (id,state_json,revision) VALUES (?,?,?)').bind('team',JSON.stringify(next),revision);
  const result=await statement.run();if(result.meta?.changes!==1)return reply({error:'Workspace changed. Reload and try again.'},409);

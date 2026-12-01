@@ -19,7 +19,7 @@ const incoming=(number='7028-26-2-1004',doc='a',id='rail')=>({key:key(doc,id),na
 const empty=()=>normalizeAssignments({version:1,demo:false,parts:[],cots:[],materials:[],students:[{id:'student',name:'QA Student',active:true}]});
 const initial=()=>normalizeAssignments(mergeOnshapeBom(empty(),{parts:[incoming()],cots:[]},()=> 'rail').workspace);
 
-test('version labels and creation actions appear only in the popup, and only admins can create the next version',()=>{
+test('the popup keeps version history links and offers Mark as scrap instead of creating another version',()=>{
  const v2=createPartRevision(initial(),'rail',()=> 'rail-v2'),v3=createPartRevision(v2.workspace,'rail-v2',()=> 'rail-v3');
  for(const w of [v2.workspace,v3.workspace]){
   for(const admin of [false,true]){
@@ -27,7 +27,7 @@ test('version labels and creation actions appear only in the popup, and only adm
    assert.doesNotMatch(partsRegister(w.parts,{key:'name',direction:'asc'},admin),/revision-label|revision-controls|data-new-revision|data-revision-link/);
   }
  }
- assert.match(revisionControls(v2.part,true),/>V2<\/span>/);assert.match(revisionControls(v3.part,true),/>V3<\/span>/);assert.match(revisionControls(v3.part,true),/Create V4/);
+ assert.match(revisionControls(v2.part,true),/>V2<\/span>/);assert.match(revisionControls(v3.part,true),/>V3<\/span>/);assert.match(revisionControls(v3.part,true),/Mark as scrap/);assert.doesNotMatch(revisionControls(v3.part,true),/data-new-revision|Create V/);
  assert.doesNotMatch(revisionControls(v3.part,false),/data-new-revision/);assert.doesNotMatch(revisionControls(v3.workspace.parts[0],true),/data-new-revision|Previous version/);assert.match(revisionControls(v3.workspace.parts[0],true),/>V1<\/span>/);
 });
 

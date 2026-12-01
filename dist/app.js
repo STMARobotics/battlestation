@@ -1,4 +1,5 @@
 import {updateAccountName} from './header-account.js';
+import {pendingScrap,scrapNotifications} from './scrap.js';
 import {adminOverview} from './admin-overview.js';
 import {initTheme} from './theme.js';
 import {initMachineUi,machineAdminSection} from './machine-ui.js';
@@ -61,7 +62,7 @@ function render(){
  // Keep shared Admin controls connected when another dashboard replaces its panel.
  for(const id of ['admin-tools','subsystem-settings']){const node=$('#'+id);if(node&&$('#special-panel').contains(node))document.body.append(node);}
  $('#onshape-target').textContent='BOM destination: '+(workspace.projects.find(p=>p.id===workspace.onshapeProjectId)?.name||'Disconnected');
- $('#admin-tab').textContent='Admin'+(workspace.parts.some(p=>p.moveRequest)?' ('+workspace.parts.filter(p=>p.moveRequest).length+')':'');
+ $('#admin-tab').textContent='Admin'+(workspace.parts.some(p=>p.moveRequest)||pendingScrap(workspace).length?' ('+(workspace.parts.filter(p=>p.moveRequest).length+pendingScrap(workspace).length)+')':'');
  const manufacturing=dashboard==='Manufacturing',prototyping=dashboard==='Prototyping',design=dashboard==='Design';$('nav').hidden=!manufacturing;$('#header-project').hidden=!manufacturing&&!prototyping&&!design;$('.header-actions').hidden=!manufacturing;$('.shop-controls').hidden=!manufacturing||!shopMode;
  document.body.classList.toggle('prototyping-view',prototyping);
  document.body.classList.toggle('design-view',design);
@@ -120,6 +121,7 @@ $('#record-form').addEventListener('submit',e=>{
 });
 
 function moveNotice(p){
+ if(p.status==='Not Started'&&p.scrapEvents?.length)return '<p class="move-notice" role="status">'+(p.scrapQty||0)+' scrapped · Returned to queue.'+(p.scrapEvents.some(e=>!e.acknowledgedAt)?' Admin notified.':'')+(p.scrapEvents.at(-1).reason?' Reason: '+escape(p.scrapEvents.at(-1).reason):'')+'</p>';
  if(p.moveRequest)return '<p class="move-notice" role="status">'+escape(p.moveRequest.worker)+' requested '+escape(p.moveRequest.to)+'. Waiting for admin approval.</p>';
  const review=p.lastMoveReview;
  return review?.decision==='return'?'<p class="move-notice returned">Returned by admin: '+escape(review.reason)+'</p>':'';
@@ -138,8 +140,8 @@ async function submitStudentMove(part,to,completedQty){
 }
 function moveReviewQueue(){
  const pending=workspace.parts.filter(p=>p.moveRequest);
- $('#admin-tab').textContent='Admin'+(pending.length?' ('+pending.length+')':'');
- return '<section class="admin-section move-review-queue"><h2>Stage move requests <span class="count-badge">'+pending.length+'</span></h2><p class="helper">Approve each move after checking the work. Parts stay in their current stage until approved.</p>'+(pending.length?pending.map(p=>{const r=p.moveRequest;return '<article class="move-review-row"><div><button class="part-name" data-task="'+escape(p.id)+'">'+escape(p.name)+'</button><p>'+escape(p.number)+' · '+escape(workspace.projects.find(x=>x.id===p.projectId)?.name)+'</p><strong>'+escape(r.from)+' → '+escape(r.to)+'</strong><p>'+escape(r.worker)+(r.delegated?' · Requested by '+escape(r.requestedBy):'')+' · '+escape(new Date(r.requestedAt).toLocaleString())+(r.batchId?' · Machine batch · '+escape(p.stockThickness||'')+(p.assignedTo&&p.assignedTo!==r.worker?' · Reassign from '+escape(p.assignedTo):''):'')+(r.to==='Done'?' · '+r.completedQty+' good pieces reported':'')+'</p>'+(moveSnapshot(p)!==r.snapshot?'<p class="cart-error">Part changed. Return for a fresh check.</p>':'')+'</div><div class="move-review-actions"><button class="primary" data-review-move="'+escape(p.id)+'" data-decision="approve">Approve move</button><button class="secondary" data-review-move="'+escape(p.id)+'" data-decision="return">Return</button></div></article>';}).join(''):'<p>No moves awaiting approval.</p>')+'</section>';
+ $('#admin-tab').textContent='Admin'+(pending.length+pendingScrap(workspace).length?' ('+(pending.length+pendingScrap(workspace).length)+')':'');
+ return '<section class="admin-section move-review-queue"><h2>Stage move requests <span class="count-badge">'+pending.length+'</span></h2><p class="helper">Approve each move after checking the work. Parts stay in their current stage until approved.</p>'+(pending.length?pending.map(p=>{const r=p.moveRequest;return '<article class="move-review-row"><div><button class="part-name" data-task="'+escape(p.id)+'">'+escape(p.name)+'</button><p>'+escape(p.number)+' · '+escape(workspace.projects.find(x=>x.id===p.projectId)?.name)+'</p><strong>'+escape(r.from)+' → '+escape(r.to)+'</strong><p>'+escape(r.worker)+(r.delegated?' · Requested by '+escape(r.requestedBy):'')+' · '+escape(new Date(r.requestedAt).toLocaleString())+(r.batchId?' · Machine batch · '+escape(p.stockThickness||'')+(p.assignedTo&&p.assignedTo!==r.worker?' · Reassign from '+escape(p.assignedTo):''):'')+(r.to==='Done'?' · '+r.completedQty+' good pieces reported':'')+'</p>'+(moveSnapshot(p)!==r.snapshot?'<p class="cart-error">Part changed. Return for a fresh check.</p>':'')+'</div><div class="move-review-actions"><button class="primary" data-review-move="'+escape(p.id)+'" data-decision="approve">Approve move</button><button class="secondary" data-review-move="'+escape(p.id)+'" data-decision="return">Return</button></div></article>';}).join(''):'<p>No moves awaiting approval.</p>')+'</section>'+scrapNotifications(workspace);
 }
 function commitStartedPart(part,worker='',target='Cutting'){
  if(!isAdmin){toast('Only admins can move parts between stages.');return;}
@@ -287,7 +289,7 @@ function openWork(id){
  $('#work-remove').hidden=!canManage||!!p.revisionFamilyId;
  $('#work-next').hidden=(!canManage&&!studentForMove(workspace,p,identity,shopMode))||accessRole==='viewer'||!!p.revisionArchived||!!p.moveRequest||!STATUSES[STATUSES.indexOf(p.status)+1];
  const next=STATUSES[STATUSES.indexOf(p.status)+1];$('#work-next').textContent=isAdmin?(next==='Done'?'Mark Done':next?'Start '+next.toLowerCase():''):(next==='Done'?(demand(p)===1?'Request Done · 1 made':'Request Done'):next?'Request '+next:'');
- $('#work-fields').innerHTML=moveNotice(p)+revisionControls(p,isAdmin)+partDetailsFields(p,workspace.students,canManage)+
+ $('#work-fields').innerHTML=moveNotice(p)+revisionControls(p,accessRole!=='viewer'&&(isAdmin||!!studentForMove(workspace,p,identity,shopMode)))+partDetailsFields(p,workspace.students,canManage)+
  (p.status==='Not Started'&&!machineAvailability(workspace,p).available?'<p class="machine-wait-note">'+escape(machineAvailability(workspace,p).message)+'</p>':'')+'<fieldset class="readiness-checklist"><legend>Ready to manufacture</legend>'+READINESS_CHECKS.map(([key,label])=>'<label><input name="'+key+'" type="checkbox" '+(!canManage?'disabled ':'')+(p.readiness?.[key]?'checked':'')+'> '+escape(label)+'</label>').join('')+'</fieldset>'+
  (!canManage&&p.status==='Finishing'&&demand(p)>1?'<label class="worker-name-label">Parts made<input type="number" name="finished" min="0" max="'+demand(p)+'" step="1" value="'+completedQuantity(p)+'"></label>':'')+
  '<label class="work-block"><input type="checkbox" name="blocked" '+(p.blocked?'checked':'')+'> Blocked</label><div id="work-blocker" '+(!p.blocked?'hidden':'')+'><label>Blocker / return reason<textarea name="blockReason" maxlength="2000">'+escape(p.blockReason||'')+'</textarea></label></div>'+
@@ -346,12 +348,14 @@ function refreshRecoveryButtons(){try{$('#migration-backup').hidden=!localStorag
 $('#migration-backup').onclick=()=>download(localStorage.getItem('frc7028-before-shared-migration'),'application/json','7028-before-shared-sync.json');$('#unsynced-backup').onclick=()=>download(localStorage.getItem('frc7028-unsynced-backup'),'application/json','7028-unsynced-changes.json');refreshRecoveryButtons();
 
 document.addEventListener('click',async e=>{
- const create=e.target.closest('[data-new-revision]'),link=e.target.closest('[data-revision-link]');if(!create&&!link)return;e.preventDefault();
+ const scrap=e.target.closest('[data-mark-scrap]'),ack=e.target.closest('[data-ack-scrap]'),link=e.target.closest('[data-revision-link]');if(!scrap&&!ack&&!link)return;e.preventDefault();
+ if(ack){ack.disabled=true;try{await shared.acknowledgeScrap({id:ack.dataset.ackScrap,eventId:ack.dataset.scrapEvent});toast('Scrap notification acknowledged');}catch(err){toast(err.message);}finally{ack.disabled=false;render();}return;}
  if(link){const p=workspace.parts.find(p=>p.id===link.dataset.revisionLink);if(!p){toast('This version is not available. Refresh the board.');return;}for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();if(p.projectId!==activeProject)chooseProject(p.projectId);openWork(p.id);return;}
- if(!isAdmin){toast('Only admins can create a new revision.');return;}create.disabled=true;
- if(!create.closest('#work-dialog[open]')||create.dataset.newRevision!==workPart){create.disabled=false;return;}
- try{const id=await shared.createRevision(create.dataset.newRevision);for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();openWork(id);toast('New revision created. The previous card and logs are retained.');}
- catch(err){toast(err.message);}finally{create.disabled=false;}
+ if(!scrap.closest('#work-dialog[open]')||scrap.dataset.markScrap!==workPart)return;
+ const part=workspace.parts.find(p=>p.id===workPart);if(!part)return;
+ scrap.disabled=true;
+ try{const student=studentForMove(workspace,part,identity,shopMode);await shared.markScrap({id:part.id,snapshot:moveSnapshot(part),reason:$('#work-form').elements.scrapReason?.value||'',...(shopMode&&student?{studentId:student.id}:{})},shopMode);openWork(part.id);toast('1 added to scrap. Returned to queue. Admin notified.');}
+ catch(err){$('#work-error').textContent=err.message;}finally{scrap.disabled=false;}
 });
 
 $('#work-dialog').addEventListener('close',render);

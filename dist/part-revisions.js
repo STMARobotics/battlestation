@@ -12,7 +12,7 @@ export function createPartRevision(workspace,id,idFactory=()=>crypto.randomUUID(
   blocked:false,blockReason:'',blockOwner:'',blockNext:'',blockDate:'',blockExpected:'',dependency:'',notes:'',
   readiness:{drawingReviewed:false,materialReady:false,setupReady:false},sourceMissing:false,machineRunId:'',machineId:'',stockThickness:'',
   createdAt:at,updatedAt:at,history:[{at,worker:'',label:'V'+revisionNumber+' created from V'+partVersion(source)}]};
- delete copy.moveRequest;delete copy.lastMoveReview;delete copy.supersededBy;delete copy.shortCloseReason;delete copy.approval;delete copy.acceptedQty;
+ delete copy.moveRequest;delete copy.lastMoveReview;delete copy.supersededBy;delete copy.shortCloseReason;delete copy.approval;delete copy.acceptedQty;delete copy.scrapEvents;
  return {workspace:{...workspace,parts:workspace.parts.map(p=>p.id===id?{...p,revisionFamilyId,revisionNumber:partVersion(p),revisionArchived:true,supersededBy:newId}:p).concat(copy)},part:copy};
 }
 export function validPartRevisions(parts){
@@ -32,9 +32,9 @@ export function validPartRevisions(parts){
  });
 }
 const revisionEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function revisionControls(p,isAdmin=false){
+export function revisionControls(p,canScrap=false){
  const version=partVersion(p);
  return '<div class="revision-controls"><span class="revision-label">V'+version+'</span>'+(p.revisionArchived?'<span class="revision-state">Read only</span>':'')+
   (p.revisionOf?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.revisionOf)+'">View V'+(version-1)+'</button>':'')+
-  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':isAdmin&&!p.revisionArchived?'<button type="button" class="revision-create" data-new-revision="'+revisionEsc(p.id)+'">Create V'+(version+1)+'</button>':'')+'</div>';
+  (p.supersededBy?'<button type="button" class="revision-link" data-revision-link="'+revisionEsc(p.supersededBy)+'">Open V'+(version+1)+'</button>':canScrap&&!p.revisionArchived?'<div class="scrap-action"><label class="scrap-reason">Scrap reason (optional)<input name="scrapReason" maxlength="1000" placeholder="What went wrong?"></label><button type="button" class="revision-create" data-mark-scrap="'+revisionEsc(p.id)+'">Mark as scrap</button></div>':'')+'</div>';
 }

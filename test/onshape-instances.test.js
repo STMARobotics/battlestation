@@ -33,10 +33,11 @@ test('repeat, decrease and increase reuse instance IDs, stages and independent a
  assert.equal(first.parts[1].sourceMissing,undefined);assert.ok(validWorkspace(restored.workspace));
 });
 test('legacy batch splits preserve its ID, completed totals, spare/rework/scrap totals and workflow',()=>{
- const batch=legacy({quantity:4,completedQty:3,spareTarget:2,reworkQty:2,scrapQty:7,notes:'Batch instructions',history:[{at:'2026-11-23T15:00:00Z',worker:'Manager',label:'Machined 3 pieces'}]});
+ const batch=legacy({quantity:4,completedQty:3,spareTarget:2,reworkQty:2,scrapQty:7,scrapEvents:[{id:'scrap-report',at:'2026-11-23T15:00:00Z',by:'manager@test',worker:'Manager',from:'Done',quantity:1,completedBefore:4,completedAfter:3}],notes:'Batch instructions',history:[{at:'2026-11-23T15:00:00Z',worker:'Manager',label:'Machined 3 pieces'}]});
  const before={...empty(),parts:[batch]},snapshot=structuredClone(before);
  const r=mergeOnshapeParts(before,[source(4)],ids());assert.equal(r.added,3);assert.equal(r.updated,1);assert.equal(r.workspace.parts[0].id,batch.id);
  for(const key of ['completedQty','spareTarget','reworkQty','scrapQty'])assert.equal(r.workspace.parts.reduce((n,p)=>n+(p[key]||0),0),batch[key]);
+ assert.equal(r.workspace.parts.flatMap(p=>p.scrapEvents||[]).length,1);assert.deepEqual(r.workspace.parts[0].scrapEvents,batch.scrapEvents);
  for(const p of r.workspace.parts){assert.equal(p.quantity,1);assert.equal(p.status,batch.status);assert.equal(p.owner,batch.owner);assert.equal(p.notes,batch.notes);assert.deepEqual(p.history,batch.history);assert.equal(p.onshape.splitFrom,batch.id);}
  assert.ok(validWorkspace(r.workspace));assert.deepEqual(before,snapshot);const repeat=mergeOnshapeParts(r.workspace,[source(4)]);assert.equal(repeat.added,0);assert.equal(repeat.unchanged,4);
  const allSpare=legacy({quantity:3,spareTarget:2,completedQty:5,reworkQty:0});const extra=mergeOnshapeParts({...empty(),parts:[allSpare]},[source(3)],ids());assert.equal(extra.workspace.parts.reduce((n,p)=>n+p.completedQty,0),5);assert.ok(validWorkspace(extra.workspace));

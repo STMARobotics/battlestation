@@ -45,7 +45,7 @@ export function createHostedApi({getUser,getWorkspaceDatabase,getEnv,getOnshapeE
    }
    if(path==='/api/admin-access')return adminAccessApi(request,{database,row:accessRow,workspace:accessWorkspace,settings:access,email,isAdmin:admin});
    const serverEnv={...env,ADMIN_EMAILS:admin?email:'',LEAD_EMAILS:roles.has('lead')?email:env.LEAD_EMAILS,VIEWER_EMAILS:roles.has('viewer')?email:env.VIEWER_EMAILS};
-   if(['/api/session','/api/workspace','/api/reviews','/api/revisions','/api/moves','/api/moves/review','/api/shop/moves','/api/attendance','/api/attendance/members','/api/machines/batches/create','/api/machines/batches/cancel','/api/machines/batches/move','/api/shop/batches/move'].includes(path)){
+   if(['/api/scrap','/api/shop/scrap','/api/scrap/acknowledge','/api/session','/api/workspace','/api/reviews','/api/revisions','/api/moves','/api/moves/review','/api/shop/moves','/api/attendance','/api/attendance/members','/api/machines/batches/create','/api/machines/batches/cancel','/api/machines/batches/move','/api/shop/batches/move'].includes(path)){
     // Strip all incoming platform-identity headers, including spoofed values.
     const h=new Headers(request.headers);for(const k of [...h.keys()])if(k.startsWith('oai-authenticated-'))h.delete(k);
     h.set('oai-authenticated-user-id',user.id);h.set('oai-authenticated-user-email',email);

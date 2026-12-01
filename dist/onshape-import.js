@@ -127,9 +127,9 @@ function splitManufacturedBatch(batch,idFactory){
  const rows=Array.from({length:batch.quantity},(_,n)=>{
   const made=Math.min(1,good);good-=made;
   const repairing=Math.min(1-made,rework);rework-=repairing;
-  const {approval,acceptedQty,...original}=batch;
+  const {approval,acceptedQty,scrapEvents,...original}=batch;
   return {...original,id:n===0?batch.id:idFactory(),quantity:1,completedQty:made,
-   spareTarget:n===0?spares:0,reworkQty:repairing,scrapQty:n===0?(batch.scrapQty||0):0,
+   spareTarget:n===0?spares:0,reworkQty:repairing,scrapQty:n===0?(batch.scrapQty||0):0,...(n===0&&scrapEvents?{scrapEvents}:{}),
    onshape:{...batch.onshape,instance:n+1,splitFrom:batch.id,sourceName:batch.name,sourceQuantity:batch.quantity}};
  });
  // Spare pieces and their rework stay on the original record, without duplication.
