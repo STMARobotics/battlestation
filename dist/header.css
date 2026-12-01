@@ -12,6 +12,7 @@
 .account-name{display:inline-block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.4;vertical-align:middle}
 .shop-buttons .account-name{max-width:190px;color:inherit;font-size:16px}
 .app-header :is(.header-buttons,.workspace-actions) button{order:initial;min-height:44px;height:44px;margin:0;padding:8px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
+:root[data-theme] #enter-shop{background:#ffd400;color:#101b48;border-color:#ffd400;font-weight:600}
 /* Only the second bar changes with the selected dashboard. */
 .app-header .workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;min-height:58px;padding:6px 24px;border-top:1px solid var(--separator);background:var(--surface)}
 .app-header nav{display:flex;align-items:center;justify-content:flex-start;align-self:center;order:initial;flex:1 1 auto;gap:6px;min-width:0;width:auto;height:auto;min-height:44px;margin:0;overflow-x:auto;white-space:nowrap}
