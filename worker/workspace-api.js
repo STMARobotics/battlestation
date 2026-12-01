@@ -1,5 +1,7 @@
+import {reserveMachineClaims,machinePartOccupied,machineProcess,machineBatchFor} from '../dist/machines.js';
+import {machineBatchAction} from './machine-actions.js';
 import {withoutAttendanceLinks} from '../dist/attendance-links.js';
-import {stageRequestChange,linkedStudent} from '../dist/stage-requests.js';
+import {stageRequestChange,linkedStudent,moveSnapshot} from '../dist/stage-requests.js';
 import {createPartRevision,validPartRevisions} from '../dist/part-revisions.js';
 import {demand,mergeConcurrent,auditChanges} from '../dist/operations.js';
 import {readinessIssues,localDateKey} from '../dist/manufacturing.js';
@@ -52,7 +54,17 @@ export async function workspaceApi(request,env){
  const restoring=body.action==='restore';if(restoring&&!who.isAdmin)return reply({error:'Only admins can restore a backup.'},403);
  let next;
  if(url.pathname==='/api/reviews')return reply({error:'Reviews have been retired. Only admins may move parts between stages.'},410);
- if(['/api/moves','/api/moves/review','/api/shop/moves'].includes(url.pathname)&&request.method==='POST'){
+ if(url.pathname.startsWith('/api/machines/batches/')||url.pathname==='/api/shop/batches/move'){
+  const action=url.pathname.split('/').at(-1);
+  if(!['create','cancel','move'].includes(action))return reply({error:'Not found'},404);
+  if(url.pathname==='/api/shop/batches/move'){
+   const batch=previous.machineBatches?.find(b=>b.id===body.batchId);
+   if(!batch||!who.isAdmin&&linkedStudent(previous,who)?.id!==batch.operatorId)return reply({error:'Only the batch operator or an admin can request this move.'},403);
+   let presence;try{presence=await env.PUNCHER?.presence(previous);}catch{}
+   if(!presence?.presentStudentIds?.includes(batch.operatorId)||!(Date.parse(presence.validUntil)>Date.now()))return reply({error:'Confirm the batch operator is checked in before advancing.'},409);
+  }
+  try{next=machineBatchAction(previous,body,who,action);}catch(error){return reply({error:error.message},error.status||400);}
+ }else if(['/api/moves','/api/moves/review','/api/shop/moves'].includes(url.pathname)&&request.method==='POST'){
   let stationStudentId='';
   if(url.pathname==='/api/shop/moves'){
    const student=previous.students.find(s=>s.id===body.studentId&&s.active);
@@ -66,12 +78,15 @@ export async function workspaceApi(request,env){
  }else if(url.pathname==='/api/revisions'&&request.method==='POST'){
   if(!who.isAdmin)return reply({error:'Only admins can create part revisions.'},403);
   const source=previous.parts.find(p=>p.id===body.id);if(!source)return reply({error:'Part not found.'},404);
+  if(machinePartOccupied(source)&&machineProcess(source.process))return reply({error:'Finish or stop machine work before creating a revised card.'},409);
   if(source.moveRequest)return reply({error:'Review the pending stage move before creating a revision.'},409);
   if(source.supersededBy)return reply({workspace:previous,revision:row.revision,isAdmin:true,role:who.role,initialized:true,createdPartId:source.supersededBy});
   try{next=normalizeAssignments(createPartRevision(previous,body.id).workspace);}catch(err){return reply({error:err.message},400);}
  }else if(url.pathname==='/api/workspace'&&request.method==='PUT'){
   if(!validWorkspace(body.workspace))return reply({error:'Invalid workspace data.'},400);
   next=normalizeAssignments(body.workspace);
+  if(!restoring&&JSON.stringify(previous.machineBatches)!==JSON.stringify(next.machineBatches))return reply({error:'Use the machine batch builder to create or cancel batches.'},403);
+  if(!restoring&&previous.parts.some(p=>machinePartOccupied(p)&&machineProcess(p.process)&&!next.parts.some(x=>x.id===p.id)))return reply({error:'Finish or stop machine work before removing a part.'},409);
   if(!restoring&&next.parts.some(p=>['moveRequest','lastMoveReview'].some(k=>JSON.stringify(p[k])!==JSON.stringify(previous.parts.find(x=>x.id===p.id)?.[k]))))return reply({error:'Stage requests and reviews must use the review queue.'},403);
   if(!restoring&&previous.parts.some(p=>p.moveRequest&&!next.parts.some(x=>x.id===p.id)))return reply({error:'Review pending moves before removing a part.'},409);
   for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(restoring){delete p.moveRequest;delete p.lastMoveReview;if(old?.lastMoveReview)p.lastMoveReview=old.lastMoveReview;if(old?.moveRequest)p.moveRequest=old.moveRequest;}if(p.moveRequest&&(restoring||old?.status!==p.status)){p.lastMoveReview={id:p.moveRequest.id,from:p.moveRequest.from,to:p.moveRequest.to,worker:p.moveRequest.worker,decision:'cancelled',reason:restoring?'Backup restored':'Stage changed by admin',reviewedBy:who.email,reviewedAt:new Date().toISOString()};delete p.moveRequest;}}
@@ -87,6 +102,7 @@ export async function workspaceApi(request,env){
   // Splitting an existing batch preserves its prior stage and recorded work.
   // It is not a new stage transition; only admins can perform the conversion.
   const preservedSplits=who.isAdmin?preservedBatchSplits(previous,next):new Set();
+ for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(preservedSplits.has(p.id))p.machineRunId=previous.parts.find(x=>x.id===p.onshape?.splitFrom)?.machineRunId||'split-'+p.onshape.splitFrom;else if(!restoring&&(p.machineRunId||'')!==(old?.machineRunId||''))return reply({error:'Machine runs are managed by the shared queue.'},403);}
  for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id),changed=!old||JSON.stringify(p)!==JSON.stringify(old);if(!changed||restoring||preservedSplits.has(p.id))continue;if(old?.status==='Done'&&p.status==='Done'&&p.completedQty<demand(p)&&!p.shortCloseReason&&(demand(p)>demand(old)||p.completedQty<old.completedQty)){p.status='Finishing';if(demand(p)>demand(old))p.readiness={...p.readiness,materialReady:false,setupReady:false};}
    if(p.blocked&&(!old?.blocked||p.blockReason!==old.blockReason)&&(!p.blockReason?.trim()||!p.blockOwner?.trim()||!p.blockNext?.trim()))return reply({error:'Blocked work needs a reason, resolution owner and next action.'},400);
    if(p.blocked&&!old?.blocked)p.blockDate=localDateKey();
@@ -99,6 +115,8 @@ export async function workspaceApi(request,env){
   // Direct admin moves are signed off immediately; student moves use the queue.
  }else return reply({error:'Not found'},404);
  if(!who.isAdmin&&next.parts.some(p=>previous.parts.find(x=>x.id===p.id)?.status!==p.status))return reply({error:'Only admins can change manufacturing stages.'},403);
+ if(row){try{next=reserveMachineClaims(previous,next);}catch(error){return reply({error:error.message},409);}}
+ for(const p of next.parts)if(p.moveRequest&&p.moveRequest.id!==previous.parts.find(old=>old.id===p.id)?.moveRequest?.id)p.moveRequest.snapshot=moveSnapshot(p);
  if(!validWorkspace(next))return reply({error:'Check quantities, readiness and part data before saving.'},400);
  if(!validPartRevisions(next.parts))return reply({error:'Invalid part revision links.'},400);
  for(const p of next.parts){const old=previous.parts.find(x=>x.id===p.id);if(old&&(old.revisionArchived||url.pathname==='/api/revisions'&&p.id===body.id))continue;const changes=auditChanges({parts:old?[old]:[]},{parts:[p]},who.email);if(changes.length)p.history=[...new Map([...(old?.history||[]),...(who.isAdmin?(p.history||[]):[])].map(h=>[JSON.stringify(h),h])).values(),{at:new Date().toISOString(),worker:who.email,label:Object.keys(changes[0].changes).join(', ')+' updated'}].slice(-50);}

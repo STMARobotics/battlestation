@@ -84,7 +84,7 @@ test('server preserves an in-progress batch’s readiness exception when splitti
  const env={DB:localDatabase(),ADMIN_EMAILS:'admin@test'},initial={...empty(),parts:[legacy({completedQty:1,status:'Cutting',blocked:true,blockReason:'Legacy material issue',readiness:{drawingReviewed:false,materialReady:false,setupReady:false}})]};
  const boot=await workspaceApi(request({workspace:initial,baseRevision:0,action:'restore'}),env);assert.equal(boot.status,200);const saved=await boot.json();
  const split=mergeOnshapeParts(saved.workspace,[source()],ids()).workspace;
- const response=await workspaceApi(request({workspace:split,baseRevision:1}),env);assert.equal(response.status,200);const d=await response.json();assert.ok(d.workspace.parts.every(p=>p.status==='Cutting'&&p.blocked&&!p.readiness.drawingReviewed));assert.equal(d.workspace.parts.reduce((n,p)=>n+p.completedQty,0),1);
+ const response=await workspaceApi(request({workspace:split,baseRevision:1}),env);assert.equal(response.status,200,await response.clone().text());const d=await response.json();assert.ok(d.workspace.parts.every(p=>p.status==='Cutting'&&p.blocked&&!p.readiness.drawingReviewed));assert.equal(d.workspace.parts.reduce((n,p)=>n+p.completedQty,0),1);
 });
 
 test('an individual instance with incompatible batch counts is held for correction',()=>{

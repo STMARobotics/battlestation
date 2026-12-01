@@ -22,11 +22,11 @@ export function sharedWorkspace({getLocal,onLoad,onRole,onError,onStatus=()=>{},
  async function moveAction(path,body){
   if(!ready||pending||role==='viewer')throw Error('Wait for the board to sync and sign in to make changes.');
   pending=true;ready=false;status('Saving move');
-  try{const d=await request('POST',path,{...body,baseRevision:revision});loaded(d);status('Saved');}
+  try{const d=await request('POST',path,{...body,baseRevision:revision});loaded(d);status('Saved');return d;}
   catch(e){try{loaded(await request('GET','/api/workspace'));status('Saved');}catch{ready=false;status('Reconnect before retrying');}throw e;}
   finally{pending=false;}
  }
  const timer=setInterval(async()=>{if(!ready||pending||document.hidden||document.querySelector('dialog[open]'))return;try{const d=await request('GET','/api/workspace');if(d.revision!==revision)loaded(d);else lastRefresh=new Date().toISOString();status('Saved');}catch(e){ready=false;status(e.offline?'Offline':'Refresh failed');}},10000);
  window.addEventListener('online',()=>{if(!failed)start();else status('Changes waiting to sync');});window.addEventListener('offline',()=>{ready=false;status('Offline · editing unavailable');});window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
- return {start,save,saveConfirmed,retry,resolve,createRevision,shopMove:body=>moveAction('/api/shop/moves',body),requestMove:body=>moveAction('/api/moves',body),reviewMove:body=>moveAction('/api/moves/review',body),get ready(){return ready&&!pending&&role!=='viewer';}};
+ return {start,save,saveConfirmed,machineBatch:(action,body,shop=false)=>moveAction(shop?'/api/shop/batches/move':'/api/machines/batches/'+action,body),retry,resolve,createRevision,shopMove:body=>moveAction('/api/shop/moves',body),requestMove:body=>moveAction('/api/moves',body),reviewMove:body=>moveAction('/api/moves/review',body),get ready(){return ready&&!pending&&role!=='viewer';}};
 }

@@ -1,6 +1,7 @@
 import {STATUSES} from './model.js';
 import {demand} from './operations.js';
 import {readinessIssues,transitionPart} from './manufacturing.js';
+import {machineBatchFor} from './machines.js';
 
 export function linkedStudent(workspace,identity){
  const email=identity?.email?.trim().toLowerCase();
@@ -8,10 +9,10 @@ export function linkedStudent(workspace,identity){
 }
 export function moveSnapshot(part){
  const keys=['status','owner','assignedTo','number','name','material','process','cad','revision','instructions','quantity','spareTarget','completedQty','reworkQty','scrapQty','readiness','blocked','revisionNumber','revisionArchived','sourceMissing','projectId'];
- return JSON.stringify([...keys.map(k=>[k,part[k]??null]),['cadIdentity',part.onshape?.key??null]]);
+ return JSON.stringify([...keys.map(k=>[k,part[k]??null]),...['stockThickness','machineId','machineRunId'].filter(k=>part[k]!==undefined&&part[k]!=='').map(k=>[k,part[k]]),['cadIdentity',part.onshape?.key??null]]);
 }
 function moveError(message,status=400){throw Object.assign(Error(message),{status});}
-export function stageRequestChange(workspace,body,who,review=false,stationStudentId=''){
+export function stageRequestChange(workspace,body,who,review=false,stationStudentId='',trustedBatchId=''){
  const part=workspace.parts.find(p=>p.id===body.id);
  if(!part)moveError('Part not found.',404);
  let updated;
@@ -40,12 +41,14 @@ export function stageRequestChange(workspace,body,who,review=false,stationStuden
   if(body.snapshot!==moveSnapshot(part))moveError('This part changed. Reopen it before requesting a move.',409);
   if(body.to!==STATUSES[STATUSES.indexOf(part.status)+1])moveError('Request the next stage in order.');
   const assigned=part.assignedTo||part.owner;
-  if(assigned&&assigned!==student.name)moveError('This part is assigned to another student. Ask an admin to reassign it.',403);
+  const batch=machineBatchFor(workspace,part),batchClaim=!!trustedBatchId&&batch?.id===trustedBatchId&&batch.operatorId===student.id;
+  if(batch&&batch.operatorId!==student.id&&body.to==='Cutting')moveError('This part is queued for its batch operator.',403);
+  if(assigned&&assigned!==student.name&&!batchClaim)moveError('This part is assigned to another student. Ask an admin to reassign it.',403);
   const issues=readinessIssues(part);if(issues.length)moveError(issues.join(' '));
   const completedQty=body.to==='Done'?Number(body.completedQty):part.completedQty;
   if(!Number.isSafeInteger(completedQty)||completedQty<part.completedQty||completedQty>demand(part))moveError('Enter a valid number of good pieces.');
   if(body.to==='Done'&&completedQty!==demand(part))moveError('Record all required good pieces before requesting Done.');
-  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty,...(delegated?{delegated:true}:{})}};
+  updated={...part,moveRequest:{id:crypto.randomUUID(),from:part.status,to:body.to,worker:student.name,studentId:student.id,requestedBy:who.email,requestedAt:new Date().toISOString(),snapshot:moveSnapshot(part),completedQty,...(delegated?{delegated:true}:{}),...(batchClaim?{batchId:batch.id}:{})}};
  }
  return {...workspace,parts:workspace.parts.map(p=>p.id===part.id?updated:p)};
 }

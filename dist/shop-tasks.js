@@ -1,5 +1,7 @@
 import {STATUSES} from './model.js';
 import {readinessIssues} from './manufacturing.js';
+import {studentWorkPlan} from './task-planning.js';
+import {machineAvailability,machineBatchFor} from './machines.js';
 
 export function shopTasks(workspace,presentIds,projectId=''){
  const active=new Set(workspace.projects.filter(p=>!p.archived&&(!projectId||p.id===projectId)).map(p=>p.id));
@@ -8,10 +10,12 @@ export function shopTasks(workspace,presentIds,projectId=''){
  const order=(a,b)=>rank(a)-rank(b)||({High:0,Normal:1,Low:2}[a.priority]??1)-({High:0,Normal:1,Low:2}[b.priority]??1)||(a.due||'9999').localeCompare(b.due||'9999')||a.id.localeCompare(b.id);
  const pool=parts.filter(p=>!(p.assignedTo||p.owner)&&!p.moveRequest&&p.status==='Not Started'&&!readinessIssues(p).length).sort(order);
  const students=workspace.students.filter(s=>s.active&&presentIds.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name));
- const rows=students.map(student=>{const assigned=parts.filter(p=>p.moveRequest?.studentId===student.id||(p.assignedTo||p.owner)===student.name).sort(order);return {student,current:assigned[0]||null,next:assigned[1]||null};});
- // Offer each free job once, starting with students who have no assigned work.
- for(const row of rows.filter(r=>!r.current))row.current=pool.shift()||null;
- for(const row of rows.filter(r=>r.current&&!r.next&&!r.current.moveRequest))row.next=pool.shift()||null;
- return {rows,readyJobs:parts.filter(p=>!p.moveRequest&&p.status==='Not Started'&&!readinessIssues(p).length).length};
+ const reserved=new Set(),offered=new Set(),rows=students.map(student=>{
+  const plan=studentWorkPlan(workspace,student,{projectId,reserved,offered}),p=plan.current;
+  if(p){offered.add(p.id);if(p.status==='Not Started'&&!plan.reason&&!readinessIssues(p).length){const info=machineAvailability(workspace,p,reserved);if(info.machineId)reserved.add(info.machineId);}}
+  return {student,...plan,next:plan.assigned.find(next=>next.id!==p?.id&&!next.moveRequest&&!readinessIssues(next).length&&!machineBatchFor(workspace,next))||null};
+ });
+ for(const row of rows.filter(r=>r.current&&!r.next&&!r.current.moveRequest)){row.next=pool.find(p=>!offered.has(p.id)&&!machineBatchFor(workspace,p))||null;if(row.next)offered.add(row.next.id);}
+ return {rows,readyJobs:new Set(parts.filter(p=>!p.moveRequest&&p.status==='Not Started'&&!readinessIssues(p).length&&machineAvailability(workspace,p).available).map(p=>machineBatchFor(workspace,p)?.id||p.id)).size};
 }
 export function shopNext(part){return STATUSES[STATUSES.indexOf(part.status)+1]||'';}

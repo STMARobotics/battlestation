@@ -6,10 +6,15 @@ import {App} from 'aws-cdk-lib';
 import {Template} from 'aws-cdk-lib/assertions';
 import {createManufacturingStacks,validateAwsConfig} from '../aws/cdk/stack.mjs';
 import {gunzipSync,gzipSync} from 'node:zlib';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {awsFetch} from '../aws/browser-transport.js';
 import {lambdaRequest,lambdaResponse} from '../aws/lambda.js';
 
 const config={stage:'preview',account:'111111111111',region:'us-east-2',hostedZoneId:'ZTESTZONE',googleClientId:'test.apps.googleusercontent.com',adminEmails:['admin@example.test']};
+// OneDrive can lock staged CDK asset directories while they are being renamed.
+const synthesisDirectory=()=>mkdtempSync(path.join(tmpdir(),'battlestation-cdk-'));
 test('AWS build publishes only browser assets and a separate self-contained Lambda bundle',async()=>{
  execFileSync(process.execPath,['scripts/build-aws.mjs'],{stdio:'pipe'});
  const files=await readdir('aws-public');assert.ok(files.includes('app-shell.html'));assert.ok(!files.includes('server'));assert.ok(!files.some(f=>/secret|\.env|sqlite|lambda/.test(f)));
@@ -18,7 +23,7 @@ test('AWS build publishes only browser assets and a separate self-contained Lamb
  const bundled=await import('../aws-build/lambda/index.mjs');assert.equal(typeof bundled.handler,'function');
 });
 test('AWS templates retain isolated data and sessions, keep S3 private, forward cookies and disable API caching',()=>{
- const app=new App({outdir:'outputs/aws-test-synthesis'}),{stack,certificateStack}=createManufacturingStacks(app,config);app.synth();
+ const app=new App({outdir:synthesisDirectory()}),{stack,certificateStack}=createManufacturingStacks(app,config);app.synth();
  const template=Template.fromStack(stack),data=template.toJSON();
  template.resourceCountIs('AWS::DynamoDB::Table',2);template.resourceCountIs('AWS::S3::Bucket',2);
  for(const r of Object.values(data.Resources).filter(r=>['AWS::DynamoDB::Table','AWS::S3::Bucket'].includes(r.Type)))assert.equal(r.DeletionPolicy,'Retain');
@@ -38,7 +43,7 @@ test('large workspace transfers round-trip through binary API Gateway events wit
 });
 
 test('optional Puncher connection grants only scoped reads on the existing source and no new source resources',()=>{
- const arn='arn:aws:dynamodb:us-east-2:111111111111:table/puncher-test',app=new App({outdir:'outputs/puncher-test-synthesis'}),{stack}=createManufacturingStacks(app,{...config,puncherTableArn:arn});app.synth();const template=Template.fromStack(stack),data=template.toJSON();template.resourceCountIs('AWS::DynamoDB::Table',2);
+ const arn='arn:aws:dynamodb:us-east-2:111111111111:table/puncher-test',app=new App({outdir:synthesisDirectory()}),{stack}=createManufacturingStacks(app,{...config,puncherTableArn:arn});app.synth();const template=Template.fromStack(stack),data=template.toJSON();template.resourceCountIs('AWS::DynamoDB::Table',2);
  const statements=Object.values(data.Resources).filter(r=>r.Type==='AWS::IAM::Policy').flatMap(r=>r.Properties.PolicyDocument.Statement).filter(s=>JSON.stringify(s.Resource).includes('puncher-test'));
  assert.equal(statements.length,2);for(const s of statements){assert.ok([s.Action].flat().every(a=>['dynamodb:GetItem','dynamodb:Query'].includes(a)));assert.ok(s.Condition);assert.ok([arn,arn+'/index/GSI1'].includes(s.Resource));}
  const fn=Object.values(data.Resources).find(r=>r.Type==='AWS::Lambda::Function'&&r.Properties.Handler==='index.handler');assert.equal(fn.Properties.Environment.Variables.PUNCHER_TABLE_ARN,arn);assert.throws(()=>validateAwsConfig({...config,puncherTableArn:arn+'/*'}),/exact/);

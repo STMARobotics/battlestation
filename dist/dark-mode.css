@@ -1,0 +1,41 @@
+:root[data-theme=dark]{color-scheme:dark;--line:#303e55;--muted:#a7b3c9;--red:#ff999d;background:#0c1220;color:#e6edf8}
+:root[data-theme=dark] body,:root[data-theme=dark] .shop-mode{background:#0c1220;color:#e6edf8}
+:root[data-theme=dark] :is(.app-header,.content-panel,.shop-card,.prototype-card,.prototype-empty,.admin-section,.project-tile,.vendor-order,.auth-card,.construction,.machine-card,.student-task,.completion-panel,.overview-timeline,.overview-subsystems,.overview-attention,.overview-metrics>div,dialog,.card-menu>label,.tools-list){background:#151e2f;color:#e6edf8;border-color:#303e55;box-shadow:none}
+:root[data-theme=dark] :is(input,select,textarea,.secondary,.search){background:#101929;color:#e6edf8;border-color:#3a4962}
+:root[data-theme=dark] input[type=checkbox]{accent-color:#ffd400}
+:root[data-theme=dark] .primary{background:#ffd400;color:#101b48;border-color:#ffd400}
+:root[data-theme=dark] .primary:hover{background:#ffe155}
+:root[data-theme=dark] :is(h1,h2,h3,.app-header .brand,.part-name,.shop-job,.completion-number>strong,.overview-metrics strong,.student-task h2,.machine-card h3,.prototype-card-heading h2,.prototype-data dd,.part-overview){color:#e6edf8}
+:root[data-theme=dark] :is(.part-number,.helper,.page-footer,.muted,.revision-state,.eyebrow,.task-state,.machine-slot span,.machine-queue-row small,.batch-part-row small,.overview-title p:not(.eyebrow),.completion-number p,.overview-stage-key,.overview-metrics span,.gantt-legend,.gantt-label small,.gantt-tick,.subsystem-progress-row span,.overview-timeline>.helper,.prototype-card h3,.prototype-data dt,.prototype-unit,.prototype-unset,.prototype-data dd.prototype-unset,.prototype-no-data,.shop-job span:not(.eyebrow)){color:#a7b3c9}
+:root[data-theme=dark] :is(.shop-lane,.prototype-status,.prototype-member,.shop-metrics>div,.task-hold,.todo-now,.todo-batch,.overview-empty,.gantt-header,.count,.count-badge,.queue-position,.shop-team-view #sync-panel,.public-view-notice,.sync-panel){background:#1b2940;color:#c4cfe1;border-color:#35455f}
+:root[data-theme=dark] :is(.prototype-status p,.prototype-member,.shop-lane>h3,.lane-count,.board-summary,.board-summary strong,.card-assignment,.card-process,.card-due,.page-title-row,.production-counts,.status){color:#c4cfe1}
+:root[data-theme=dark] :is(th,.gantt-label){background:#151e2f;color:#c4cfe1;border-color:#303e55}
+:root[data-theme=dark] td{color:#c4cfe1;border-color:#303e55}
+:root[data-theme=dark] tbody tr:hover,:root[data-theme=dark] button.shop-job:hover{background:#1b2940}
+:root[data-theme=dark] :is(nav button,.column-sort,.card-menu>summary,.tools-list button){color:#a7b3c9}
+:root[data-theme=dark] nav button.active{color:#ffd400;border-color:#ffd400}
+:root[data-theme=dark] :is(.status,.card-menu[open]>summary,.student-task.unlinked){background:#1b2940;color:#c4cfe1}
+:root[data-theme=dark] :is(.status.complete,.presence-label,.machine-availability.available){background:#15392e;color:#87dfb5}
+:root[data-theme=dark] :is(.presence-label.offline,.machine-availability.busy,.machine-wait-note,.priority-tag,.sample-label){background:#42361b;color:#ffda85}
+:root[data-theme=dark] :is(.blocked-tag,.status.blocked,.move-notice.returned){background:#452635;color:#ffb0b5}
+:root[data-theme=dark] :is(.needs-help .task-state,.attention-row span,.todo-machine-note,.due-overdue,.cart-error){color:#ffca7b}
+:root[data-theme=dark] :is(.student-task header,.shop-next,.machine-card>header,.machine-slot,.machine-queue-row,.batch-part-row,.gantt-row,.subsystem-progress-row,.attention-row,.prototype-data,.prototype-data>div){border-color:#303e55}
+:root[data-theme=dark] :is(.gantt-scroll,.batch-parts-list,.shop-metrics){border-color:#303e55}
+:root[data-theme=dark] .gantt-track{background:repeating-linear-gradient(to right,transparent 0,transparent calc(12.5% - 1px),#28364f calc(12.5% - 1px),#28364f 12.5%)}
+:root[data-theme=dark] .gantt-due{color:#9cb6ff}:root[data-theme=dark] .gantt-due.overdue{color:#ff999d}
+:root[data-theme=dark] .completion-panel>progress{accent-color:#ffd400}
+:root[data-theme=dark] .overview-stage-bar{background:#263550}
+:root[data-theme=dark] .admin-overview-tabs .active{background:#ffd400;color:#101b48;border-color:#ffd400}
+:root[data-theme=dark] .shop-card.compact-card.is-archived{background:#1b2434;border-color:#303e55}
+:root[data-theme=dark] .part-drag-handle{color:#a7b3c9;background:transparent}
+:root[data-theme=dark] :is(.shop-controls,.app-header){border-bottom-color:#303e55}
+:root[data-theme=dark] .shop-mode .shop-controls button{color:#e6edf8;background:transparent}
+:root[data-theme=dark] .shop-mode .shop-controls button.selected{background:#ffd400;color:#101b48}
+:root[data-theme=dark] .shop-mode .shop-controls select{background:#101929;color:#e6edf8}
+:root[data-theme=dark] ::placeholder{color:#8b9bb6}
+:root[data-theme=dark] dialog::backdrop{background:#0009}
+:root[data-theme=dark] progress::-webkit-progress-bar{background:#293950}
+:root[data-theme=dark] progress::-webkit-progress-value{background:#ffd400}
+:root[data-theme=dark] progress::-moz-progress-bar{background:#ffd400}
+:root[data-theme=dark] .subsystem-progress-row progress::-webkit-progress-value{background:#28a478}
+:root[data-theme=dark] .subsystem-progress-row progress::-moz-progress-bar{background:#28a478}

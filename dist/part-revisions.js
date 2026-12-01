@@ -10,7 +10,7 @@ export function createPartRevision(workspace,id,idFactory=()=>crypto.randomUUID(
  const copy={...structuredClone(source),id:newId,revisionFamilyId,revisionNumber,revisionOf:source.id,revisionArchived:false,
   status:'Not Started',completedQty:0,reworkQty:0,scrapQty:0,spareTarget:0,owner:'',assignedTo:'',
   blocked:false,blockReason:'',blockOwner:'',blockNext:'',blockDate:'',blockExpected:'',dependency:'',notes:'',
-  readiness:{drawingReviewed:false,materialReady:false,setupReady:false},sourceMissing:false,
+  readiness:{drawingReviewed:false,materialReady:false,setupReady:false},sourceMissing:false,machineRunId:'',machineId:'',stockThickness:'',
   createdAt:at,updatedAt:at,history:[{at,worker:'',label:'V'+revisionNumber+' created from V'+partVersion(source)}]};
  delete copy.moveRequest;delete copy.lastMoveReview;delete copy.supersededBy;delete copy.shortCloseReason;delete copy.approval;delete copy.acceptedQty;
  return {workspace:{...workspace,parts:workspace.parts.map(p=>p.id===id?{...p,revisionFamilyId,revisionNumber:partVersion(p),revisionArchived:true,supersededBy:newId}:p).concat(copy)},part:copy};

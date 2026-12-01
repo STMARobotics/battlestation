@@ -42,12 +42,12 @@ export function createHostedApi({getUser,getWorkspaceDatabase,getEnv,getOnshapeE
     if(origin!==new URL(request.url).origin)return reply({error:'Open the app on its own site before saving.'},403);
    }
    const serverEnv={...env,ADMIN_EMAILS:admin?email:'',LEAD_EMAILS:roles.has('lead')?email:env.LEAD_EMAILS,VIEWER_EMAILS:roles.has('viewer')?email:env.VIEWER_EMAILS};
-   if(['/api/session','/api/workspace','/api/reviews','/api/revisions','/api/moves','/api/moves/review','/api/shop/moves','/api/attendance','/api/attendance/members'].includes(path)){
+   if(['/api/session','/api/workspace','/api/reviews','/api/revisions','/api/moves','/api/moves/review','/api/shop/moves','/api/attendance','/api/attendance/members','/api/machines/batches/create','/api/machines/batches/cancel','/api/machines/batches/move','/api/shop/batches/move'].includes(path)){
     // Strip all incoming platform-identity headers, including spoofed values.
     const h=new Headers(request.headers);for(const k of [...h.keys()])if(k.startsWith('oai-authenticated-'))h.delete(k);
     h.set('oai-authenticated-user-id',user.id);h.set('oai-authenticated-user-email',email);
     if(path!=='/api/session')serverEnv.DB=getWorkspaceDatabase();
-    if(path.startsWith('/api/attendance')||path==='/api/shop/moves')serverEnv.PUNCHER=await getAttendance(env);
+    if(path.startsWith('/api/attendance')||path.startsWith('/api/shop/'))serverEnv.PUNCHER=await getAttendance(env);
     return await workspaceApi(new Request(request,{headers:h}),serverEnv);
    }
    if(path.startsWith('/api/onshape/')){

@@ -37,7 +37,7 @@ test('unsupported Puncher schema and connection failures fail closed, and invali
  const broken=createPuncherReader({tableArn:arn,client:{send:async()=>{throw Error('private connection detail');}}});await assert.rejects(()=>broken.presence(fixture()));
 });
 test('shop job suggestions never duplicate jobs, take another student’s work or use old, missing, completed or archived parts',()=>{
- const w=fixture(),p=w.parts[0];w.students.push({id:'chris',name:'Chris',active:true});w.parts.push(...['free1','free2','free3'].map(id=>({...p,id,assignedTo:''})),{...p,id:'history',revisionArchived:true},{...p,id:'missing',sourceMissing:true},{...p,id:'done',status:'Done'},{...p,id:'other',projectId:'robot-2',assignedTo:''});w.projects.find(p=>p.id==='robot-2').archived=true;
+ const w=fixture(),p=w.parts[0];p.process='Mill';w.students.push({id:'chris',name:'Chris',active:true});w.parts.push(...['free1','free2','free3'].map(id=>({...p,id,assignedTo:''})),{...p,id:'history',revisionArchived:true},{...p,id:'missing',sourceMissing:true},{...p,id:'done',status:'Done'},{...p,id:'other',projectId:'robot-2',assignedTo:''});w.projects.find(p=>p.id==='robot-2').archived=true;
  const plan=shopTasks(w,['alex','beth','chris']);assert.equal(plan.rows[0].current.id,'rail');assert.equal(plan.rows[1].current.id,'free1');assert.equal(plan.rows[2].current.id,'free2');assert.equal(plan.rows[0].next.id,'free3');const ids=plan.rows.flatMap(r=>[r.current?.id,r.next?.id].filter(Boolean));assert.equal(new Set(ids).size,ids.length);
  w.parts.find(p=>p.id==='free1').moveRequest={studentId:'alex'};assert.ok(!shopTasks(w,['beth']).rows[0].current?.moveRequest);assert.equal(shopTasks(w,['alex'],'robot-2').rows[0].current,null);
 });

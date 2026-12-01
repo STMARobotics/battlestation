@@ -88,7 +88,7 @@ export function mergeOnshapeCots(workspace,incoming,idFactory=()=>crypto.randomU
 export function applyImportSetup(workspace,data){
  const setup=data.importSetup;if(!setup)return workspace;
  const process=String(setup.process||'').trim();
- if(process&&!['Mill','CNC Mill','Lathe','CNC Lathe','CNC Router','Laser','Other'].includes(process))throw Error('Choose a process from the list.');
+ if(process&&!['Mill','CNC Mill','Lathe','CNC Lathe','CNC Router','Laser','Big Laser','Other'].includes(process))throw Error('Choose a process from the list.');
  const keys=new Set((data.parts||[]).map(p=>p.key));
  return {...workspace,parts:workspace.parts.map(p=>{
   if(p.revisionArchived||p.status==='Done'||p.sourceMissing||!keys.has(p.onshape?.key)||data.projectId&&p.projectId&&p.projectId!==data.projectId)return p;

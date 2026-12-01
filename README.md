@@ -104,3 +104,11 @@ BattleStation has a separate AWS build for CloudFront/private S3, HTTP API Gatew
 ## Shop attendance
 
 Shop mode uses Puncher check-ins and individual stage-move requests. See [Puncher setup and permissions](docs/puncher.md) for the optional read-only AWS connection and one-time admin student links.
+
+## Machine queues and student batches
+
+The shared shop inventory includes all 12 team machines. Students can build batches from parts with the same recorded thickness, material and process, while My work prioritizes available work over occupied machines. Admins enter thickness individually or in bulk; no thickness is inferred from the BOM. See [machine queues and batching](docs/machine-queues.md).
+
+## Admin overview and dark mode
+
+Admin's Overview shows completion, subsystem progress, attention items and a timeline based on saved plans and actual recorded work. Manage contains the existing administration controls. The app and shop display include a remembered light/dark preference, and Shop mode always shows a Central Time clock. See [overview and theme details](docs/admin-overview.md).

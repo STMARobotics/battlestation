@@ -1,3 +1,5 @@
+import {validPlanning} from './planning.js';
+import {validMachineData} from './machines.js';
 import {validAttendanceLinks} from './attendance-links.js';
 import {validPartRevisions} from './part-revisions.js';
 import {validSubsystemRules} from './subsystem-rules.js';
@@ -25,7 +27,7 @@ export function startPart(part, worker='',target='Cutting') {
 }
 export function validWorkspace(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.parts) || !Array.isArray(data.materials)) return false;
-  if(!validAttendanceLinks(data)||!validOperations(data))return false;
+  if(!validPlanning(data)||!validMachineData(data)||!validAttendanceLinks(data)||!validOperations(data))return false;
   if(!validProjects(data)||!validPartRevisions(data.parts)||!validSubsystemRules(data)||!validPrototypes(data)||!validDesigns(data))return false;
   if(data.parts.some(p=>p&&p.color!==undefined&&!isPartColor(p.color)))return false;
   if(data.cots!==undefined&&!validCots(data.cots))return false;
