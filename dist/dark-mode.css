@@ -1,41 +1,101 @@
-:root[data-theme=dark]{color-scheme:dark;--line:#303e55;--muted:#a7b3c9;--red:#ff999d;background:#0c1220;color:#e6edf8}
-:root[data-theme=dark] body,:root[data-theme=dark] .shop-mode{background:#0c1220;color:#e6edf8}
-:root[data-theme=dark] :is(.app-header,.content-panel,.shop-card,.prototype-card,.prototype-empty,.admin-section,.project-tile,.vendor-order,.auth-card,.construction,.machine-card,.student-task,.completion-panel,.overview-timeline,.overview-subsystems,.overview-attention,.overview-metrics>div,dialog,.card-menu>label,.tools-list){background:#151e2f;color:#e6edf8;border-color:#303e55;box-shadow:none}
-:root[data-theme=dark] :is(input,select,textarea,.secondary,.search){background:#101929;color:#e6edf8;border-color:#3a4962}
-:root[data-theme=dark] input[type=checkbox]{accent-color:#ffd400}
-:root[data-theme=dark] .primary{background:#ffd400;color:#101b48;border-color:#ffd400}
-:root[data-theme=dark] .primary:hover{background:#ffe155}
-:root[data-theme=dark] :is(h1,h2,h3,.app-header .brand,.part-name,.shop-job,.completion-number>strong,.overview-metrics strong,.student-task h2,.machine-card h3,.prototype-card-heading h2,.prototype-data dd,.part-overview){color:#e6edf8}
-:root[data-theme=dark] :is(.part-number,.helper,.page-footer,.muted,.revision-state,.eyebrow,.task-state,.machine-slot span,.machine-queue-row small,.batch-part-row small,.overview-title p:not(.eyebrow),.completion-number p,.overview-stage-key,.overview-metrics span,.gantt-legend,.gantt-label small,.gantt-tick,.subsystem-progress-row span,.overview-timeline>.helper,.prototype-card h3,.prototype-data dt,.prototype-unit,.prototype-unset,.prototype-data dd.prototype-unset,.prototype-no-data,.shop-job span:not(.eyebrow)){color:#a7b3c9}
-:root[data-theme=dark] :is(.shop-lane,.prototype-status,.prototype-member,.shop-metrics>div,.task-hold,.todo-now,.todo-batch,.overview-empty,.gantt-header,.count,.count-badge,.queue-position,.shop-team-view #sync-panel,.public-view-notice,.sync-panel){background:#1b2940;color:#c4cfe1;border-color:#35455f}
-:root[data-theme=dark] :is(.prototype-status p,.prototype-member,.shop-lane>h3,.lane-count,.board-summary,.board-summary strong,.card-assignment,.card-process,.card-due,.page-title-row,.production-counts,.status){color:#c4cfe1}
-:root[data-theme=dark] :is(th,.gantt-label){background:#151e2f;color:#c4cfe1;border-color:#303e55}
-:root[data-theme=dark] td{color:#c4cfe1;border-color:#303e55}
-:root[data-theme=dark] tbody tr:hover,:root[data-theme=dark] button.shop-job:hover{background:#1b2940}
-:root[data-theme=dark] :is(nav button,.column-sort,.card-menu>summary,.tools-list button){color:#a7b3c9}
-:root[data-theme=dark] nav button.active{color:#ffd400;border-color:#ffd400}
-:root[data-theme=dark] :is(.status,.card-menu[open]>summary,.student-task.unlinked){background:#1b2940;color:#c4cfe1}
-:root[data-theme=dark] :is(.status.complete,.presence-label,.machine-availability.available){background:#15392e;color:#87dfb5}
-:root[data-theme=dark] :is(.presence-label.offline,.machine-availability.busy,.machine-wait-note,.priority-tag,.sample-label){background:#42361b;color:#ffda85}
-:root[data-theme=dark] :is(.blocked-tag,.status.blocked,.move-notice.returned){background:#452635;color:#ffb0b5}
-:root[data-theme=dark] :is(.needs-help .task-state,.attention-row span,.todo-machine-note,.due-overdue,.cart-error){color:#ffca7b}
-:root[data-theme=dark] :is(.student-task header,.shop-next,.machine-card>header,.machine-slot,.machine-queue-row,.batch-part-row,.gantt-row,.subsystem-progress-row,.attention-row,.prototype-data,.prototype-data>div){border-color:#303e55}
-:root[data-theme=dark] :is(.gantt-scroll,.batch-parts-list,.shop-metrics){border-color:#303e55}
-:root[data-theme=dark] .gantt-track{background:repeating-linear-gradient(to right,transparent 0,transparent calc(12.5% - 1px),#28364f calc(12.5% - 1px),#28364f 12.5%)}
-:root[data-theme=dark] .gantt-due{color:#9cb6ff}:root[data-theme=dark] .gantt-due.overdue{color:#ff999d}
-:root[data-theme=dark] .completion-panel>progress{accent-color:#ffd400}
-:root[data-theme=dark] .overview-stage-bar{background:#263550}
-:root[data-theme=dark] .admin-overview-tabs .active{background:#ffd400;color:#101b48;border-color:#ffd400}
-:root[data-theme=dark] .shop-card.compact-card.is-archived{background:#1b2434;border-color:#303e55}
-:root[data-theme=dark] .part-drag-handle{color:#a7b3c9;background:transparent}
-:root[data-theme=dark] :is(.shop-controls,.app-header){border-bottom-color:#303e55}
-:root[data-theme=dark] .shop-mode .shop-controls button{color:#e6edf8;background:transparent}
-:root[data-theme=dark] .shop-mode .shop-controls button.selected{background:#ffd400;color:#101b48}
-:root[data-theme=dark] .shop-mode .shop-controls select{background:#101929;color:#e6edf8}
-:root[data-theme=dark] ::placeholder{color:#8b9bb6}
+/* Shared semantic colors keep each text treatment paired with its surface. */
+:root{
+ color-scheme:light;--page:#f7f8fa;--shop-page:#fff;--surface:#fff;--surface-alt:#eef2f8;--field:#fff;
+ --ink:#182239;--ink-secondary:#526179;--control-border:#78879e;--separator:#c3ccda;
+ --link-ink:#254b96;--primary-bg:#101b48;--primary-ink:#fff;--nav-active:#101b48;
+ --neutral-bg:#e9eef6;--neutral-ink:#3f506a;--success-bg:#e5f4eb;--success-ink:#1e653f;
+ --warning-bg:#fff1c8;--warning-ink:#765100;--danger-bg:#fce8ea;--danger-ink:#9d222a;
+ --worker-bg:#9bd8e5;--worker-ink:#142b34;--worker-border:#477b87;
+ --stat-fill:#dce5f5;--progress-track:#cbd4e4;--progress-fill:#101b48;
+ --chart-grid:#c3ccda;--chart-today:#556783;--chart-planned:#6079c6;--chart-planned-border:#3c5197;
+ --chart-actual:#e6b800;--chart-actual-border:#795300;--chart-done:#16885b;--focus:#3455a3;
+ --muted:var(--ink-secondary);--line:var(--separator);--red:var(--danger-ink);
+ background:var(--page);color:var(--ink)
+}
+:root[data-theme=dark]{
+ color-scheme:dark;--page:#0c1220;--shop-page:#0c1220;--surface:#151e2f;--surface-alt:#1b2940;--field:#101929;
+ --ink:#edf2fc;--ink-secondary:#b5c3d9;--control-border:#71839f;--separator:#3e506d;
+ --link-ink:#a8c8ff;--primary-bg:#ffd400;--primary-ink:#101b48;--nav-active:#ffd400;
+ --neutral-bg:#25344c;--neutral-ink:#d2def0;--success-bg:#174331;--success-ink:#9ff1c9;
+ --warning-bg:#48391c;--warning-ink:#ffe2a1;--danger-bg:#492532;--danger-ink:#ffb4ba;
+ --worker-bg:#244653;--worker-ink:#c7f1fa;--worker-border:#82b6c4;
+ --stat-fill:#334c75;--progress-track:#293950;--progress-fill:#ffd400;
+ --chart-grid:#3e506d;--chart-today:#a7bce6;--chart-planned:#829fff;--chart-planned-border:#b2c4ff;
+ --chart-actual:#e6b800;--chart-actual-border:#ffe2a1;--chart-done:#40cb94;--focus:#a8c8ff
+}
+:root[data-theme] body{background:var(--page);color:var(--ink)}
+:root[data-theme] .shop-mode{background:var(--shop-page);color:var(--ink)}
+:root[data-theme] :is(.app-header,.content-panel,.shop-card,.prototype-card,.prototype-empty,.admin-section,.project-tile,.vendor-order,.auth-card,.construction,.machine-card,.student-task,.completion-panel,.overview-timeline,.overview-subsystems,.overview-attention,.overview-metrics>div,dialog,.card-menu>label,.tools-list,.gantt-label){background:var(--surface);color:var(--ink);border-color:var(--separator);box-shadow:none}
+:root[data-theme] :is(input,select,textarea,.secondary,.search,.cots-cart-button){background:var(--field);color:var(--ink);border-color:var(--control-border)}
+:root[data-theme] :is(input,select,textarea)::placeholder{color:var(--ink-secondary);opacity:1}
+:root[data-theme] input[type=checkbox]{accent-color:var(--primary-bg)}
+:root[data-theme] .primary{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
+:root[data-theme] :is(button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+:root[data-theme] :is(h1,h2,h3,.app-header .brand,.part-name,.shop-job,.completion-number>strong,.overview-metrics strong,.student-task h2,.machine-card h3,.prototype-card-heading h2,.prototype-data dd,.part-overview,.vendor-order .vendor-heading,.vendor-order .vendor-heading strong,.production-progress){color:var(--ink)}
+:root[data-theme] :is(.part-number,.helper,.page-footer,.muted,.revision-state,.eyebrow,.task-state,.machine-slot span,.machine-queue-row small,.batch-part-row small,.overview-title p:not(.eyebrow),.completion-number p,.overview-stage-key,.overview-metrics span,.gantt-legend,.gantt-label small,.gantt-tick,.subsystem-progress-row span,.overview-timeline>.helper,.overview-empty p,.prototype-card h3,.prototype-data dt,.prototype-unit,.prototype-unset,.prototype-data dd.prototype-unset,.prototype-no-data,.shop-job span:not(.eyebrow),.shop-metrics span,.machine-heading p,.compact-card-meta,.card-subsystem,.vendor-identity>span,.lane-count,.lane-empty,.card-assignment,.card-process,.card-due,.onshape-list span,.import-help,.quantity-explainer){color:var(--ink-secondary)}
+:root[data-theme] :is(.shop-lane,.prototype-status,.prototype-member,.shop-metrics>div,.task-hold,.todo-now,.todo-batch,.overview-empty,.gantt-header,.count,.count-badge,.queue-position,.shop-team-view #sync-panel,.public-view-notice,.sync-panel,.student-task.unlinked){background:var(--surface-alt);color:var(--ink);border-color:var(--separator)}
+:root[data-theme] :is(.prototype-status p,.prototype-member,.shop-lane>h3,.board-summary,.board-summary strong,.production-counts){color:var(--ink)}
+:root[data-theme] th{background:var(--surface-alt);color:var(--ink-secondary);border-color:var(--separator)}
+:root[data-theme] td{color:var(--ink);border-color:var(--separator)}
+:root[data-theme] .responsive-table tr{background:var(--surface);color:var(--ink);border-color:var(--separator)}
+:root[data-theme] .responsive-table td::before,:root[data-theme] .register-table td::before{color:var(--ink-secondary)}
+:root[data-theme] :is(tbody tr:hover,button.shop-job:hover,.tools-list button:hover,.card-menu[open]>summary){background:var(--surface-alt)}
+:root[data-theme] :is(nav button,.column-sort,.card-menu>summary,.card-menu>label,.tools-list button){color:var(--ink-secondary)}
+:root[data-theme] nav button.active{color:var(--nav-active);border-color:var(--nav-active)}
+:root[data-theme] :is(.cots-inline,.drawing-link,.vendor-products a){color:var(--link-ink)}
+:root[data-theme] .cots-cart-button{color:var(--link-ink)}
+:root[data-theme] :is(.icon-button,.form-grid label,.readiness-checklist p,.part-more-details>summary,#start-part-name){color:var(--ink-secondary)}
+:root[data-theme] .readiness-checklist legend{color:var(--ink)}
+:root[data-theme] :is(.dialog-heading,.dialog-actions){background:var(--surface)}
+:root[data-theme] #work-dialog .dialog-heading{background:var(--surface)}
+:root[data-theme] .form-grid .blocked-field{background:var(--surface-alt);color:var(--ink)}
+:root[data-theme] .danger{color:var(--danger-ink)}
+:root[data-theme] .worker-choices .selected{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
+/* Transparent vendor artwork needs a consistent backplate in either theme. */
+:root[data-theme] .vendor-identity .vendor-logo{background:#fff;border:1px solid #8597b0;border-radius:4px;padding:5px;box-sizing:content-box}
+:root[data-theme] .vendor-identity .vendor-logo.on-dark{background:#101b48;border-color:#8597bd}
+:root[data-theme] .status{background:var(--neutral-bg);color:var(--neutral-ink)}
+:root[data-theme] :is(.status.complete,.presence-label,.machine-availability.available){background:var(--success-bg);color:var(--success-ink)}
+:root[data-theme] :is(.presence-label.offline,.machine-availability.busy,.machine-wait-note,.priority-tag,.sample-label,.pending-move-tag,.move-notice,.exception-badge){background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-ink)}
+:root[data-theme] :is(.blocked-tag,.status.blocked,.move-notice.returned,.overdue-badge){background:var(--danger-bg);color:var(--danger-ink);border-color:var(--danger-ink)}
+:root[data-theme] :is(.needs-help .task-state,.attention-row span,.todo-machine-note){color:var(--warning-ink)}
+:root[data-theme] :is(.cart-error,.summary-filter.overdue-count,.sync-panel[data-status^=Offline],.sync-panel[data-status^=Failed],.sync-panel[data-status^=Conflicting]){color:var(--danger-ink)}
+:root[data-theme] .due-overdue{color:var(--danger-ink)!important}
+:root[data-theme] :is(.student-task header,.shop-next,.machine-card>header,.machine-slot,.machine-queue-row,.batch-part-row,.gantt-row,.subsystem-progress-row,.attention-row,.prototype-data,.prototype-data>div,.gantt-scroll,.batch-parts-list,.shop-metrics){border-color:var(--separator)}
+:root[data-theme] #board-summary .stage-stat{color:var(--ink);background:linear-gradient(to right,var(--stat-fill) var(--fill),var(--surface) var(--fill));border-color:var(--control-border)}
+:root[data-theme] #board-summary .stage-stat strong{color:inherit}
+:root[data-theme] .compact-card .student-badge{background:var(--worker-bg);color:var(--worker-ink);border-color:var(--worker-border)}
+:root[data-theme] .compact-card .student-badge.is-unassigned{background:var(--neutral-bg);color:var(--neutral-ink);border-color:var(--control-border)}
+:root[data-theme] .shop-card.compact-card.is-archived{background:var(--surface-alt);color:var(--ink);border-color:var(--control-border);filter:none;opacity:1}
+:root[data-theme] .part-drag-handle{color:var(--ink-secondary);background:transparent}
+:root[data-theme] .part-color-dot{outline:1px solid var(--ink-secondary);outline-offset:1px}
+:root[data-theme] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:1;color:var(--ink-secondary);background:var(--surface-alt);border-color:var(--control-border)}
+:root[data-theme] .part-drag-handle:disabled{background:transparent}
+:root[data-theme] .gantt-track{background:repeating-linear-gradient(to right,transparent 0,transparent calc(12.5% - 1px),var(--chart-grid) calc(12.5% - 1px),var(--chart-grid) 12.5%)}
+:root[data-theme] .gantt-header .gantt-track{background:none}
+:root[data-theme] .gantt-today{border-left-color:var(--chart-today)}
+:root[data-theme] .gantt-project-deadline{border-left-color:var(--danger-ink)}
+:root[data-theme] .gantt-bar{background:var(--chart-planned);border-color:var(--chart-planned-border)}
+:root[data-theme] .gantt-bar.actual{background:var(--chart-actual);border-color:var(--chart-actual-border)}
+:root[data-theme] .gantt-bar.done{background:var(--chart-done);border-color:var(--success-ink)}
+:root[data-theme] .gantt-due{color:var(--link-ink)}
+:root[data-theme] .gantt-due.overdue{color:var(--danger-ink)}
+:root[data-theme] :is(.gantt-legend i,.overview-stage-key i){outline:1px solid var(--ink-secondary);outline-offset:1px}
+:root[data-theme] .overview-stage-bar{background:var(--progress-track)}
+:root[data-theme] .overview-stage-bar>span{box-shadow:inset 0 0 0 1px var(--ink-secondary)}
+:root[data-theme] .completion-panel>progress{accent-color:var(--progress-fill)}
+:root[data-theme] progress{background:var(--progress-track)}
+:root[data-theme] progress::-webkit-progress-bar{background:var(--progress-track)}
+:root[data-theme] progress::-webkit-progress-value{background:var(--progress-fill)}
+:root[data-theme] progress::-moz-progress-bar{background:var(--progress-fill)}
+:root[data-theme] .subsystem-progress-row progress::-webkit-progress-value{background:var(--chart-done)}
+:root[data-theme] .subsystem-progress-row progress::-moz-progress-bar{background:var(--chart-done)}
+:root[data-theme] .admin-overview-tabs .active{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
+/* The shop header keeps a navy surface in either theme. */
+:root[data-theme] .shop-mode .shop-controls{background:#101b48;color:#fff}
+:root[data-theme] .shop-mode .shop-controls button{background:#1c2d60;color:#fff;border-color:#8597bd}
+:root[data-theme] .shop-mode .shop-controls button.selected{background:#ffd400;color:#101b48;border-color:#ffd400}
+:root[data-theme] .shop-mode .shop-controls select{background:var(--field);color:var(--ink);border-color:var(--control-border)}
+:root[data-theme] .shop-mode .shop-controls button:focus-visible{outline-color:#b6d3ff}
+:root[data-theme=dark] .app-header .header-context :is(select,option:checked){background:var(--field);color:var(--ink)}
 :root[data-theme=dark] dialog::backdrop{background:#0009}
-:root[data-theme=dark] progress::-webkit-progress-bar{background:#293950}
-:root[data-theme=dark] progress::-webkit-progress-value{background:#ffd400}
-:root[data-theme=dark] progress::-moz-progress-bar{background:#ffd400}
-:root[data-theme=dark] .subsystem-progress-row progress::-webkit-progress-value{background:#28a478}
-:root[data-theme=dark] .subsystem-progress-row progress::-moz-progress-bar{background:#28a478}
