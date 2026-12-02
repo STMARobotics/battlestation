@@ -5,6 +5,11 @@ import {wcpProductData} from './vendors.js';
 import {vendorProductData} from '../../ui/src/vendor-catalog.js';
 
 const emails=value=>String(value||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+const logHostedError=(label,error)=>console.error(label,{
+ name:error?.name||'Error',
+ code:error?.code||error?.$metadata?.httpStatusCode||undefined,
+ message:typeof error?.message==='string'?error.message.slice(0,500):undefined,
+});
 export function publicBoard(w){
  const projects=w.projects.filter(p=>!p.archived),active=new Set(projects.map(p=>p.id));
  const prototypes=(w.prototypes||[]).filter(p=>active.has(p.projectId)).map(p=>({id:p.id,projectId:p.projectId,name:p.name,status:p.status,members:p.members,fields:p.fields.map(f=>({id:f.id,label:f.label,type:f.type,unit:f.unit,value:f.value}))}));
@@ -61,11 +66,11 @@ export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env
     try{
      onshapeEnv=await getOnshapeEnv(env);
     }catch(error){
+     logHostedError('7028 Onshape configuration unavailable:',error);
      if(path==='/api/onshape/status')return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});
-     console.error('7028 Onshape configuration unavailable:',error?.name||'Error');
      return reply({error:'The Onshape connection is unavailable. Check the server configuration and retry.'},502);
     }
-    if(path==='/api/onshape/status'){try{const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:settings.configured||settings.missing.every(m=>m==='Assembly BOM source'),missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}catch(error){console.error('7028 Onshape configuration invalid:',error?.name||'Error');return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});}}
+    if(path==='/api/onshape/status'){try{const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:settings.configured||settings.missing.every(m=>m==='Assembly BOM source'),missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}catch(error){logHostedError('7028 Onshape configuration invalid:',error);return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});}}
     if(path==='/api/onshape/parts'){
      const sourceUrl=new URL(request.url).searchParams.get('source')||'';
      if(sourceUrl){try{if(sourceUrl.length>3000)throw Error();onshapeSettings({...onshapeEnv,ONSHAPE_SOURCE_URLS:JSON.stringify([sourceUrl])});}catch{return reply({error:'Use an Onshape assembly BOM link on the connected server.'},400);}}
@@ -83,8 +88,8 @@ export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env
    }
    return reply({error:'Not found'},404);
   }catch(error){
-   // Never echo connection strings, signed URLs, credentials or SDK errors.
-   console.error('7028 hosted API failed:',error?.name||'Error');
+   // Log only a short diagnostic; never add stack traces or request bodies.
+   logHostedError('7028 hosted API failed:',error);
    return reply({error:'The shared service is unavailable. Your saved attempt is retained; retry shortly.'},503);
   }
  };
