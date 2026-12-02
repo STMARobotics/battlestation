@@ -3,13 +3,17 @@
   "context": {
     "appName": "battlestation",
     "criticality": "low",
-    "googleClientId": "replace-before-deploy.apps.googleusercontent.com",
+    "googleClientId": "574028865613-00mbi2tucrlm3pdlocnnnea988i154mo.apps.googleusercontent.com",
     "allowedWorkspace": "stmarobotics.org",
-    "initialAdminEmails": [],
+    "initialAdminEmails": [
+      "zack.osowski@stmarobotics.org",
+      "andy.gasser@stmarobotics.org",
+      "ryan.byer@stmarobotics.org"
+    ],
     "applicationRegion": "us-east-2",
     "certificateRegion": "us-east-1",
     "rootDomain": "7028robotics.com",
-    "hostedZoneId": "Z0000000000000",
+    "hostedZoneId": "Z014656337LGZWAE9JKJP",
     "subdomain": "battlestation.7028robotics.com",
     "@aws-cdk/core:defaultCrossStackReferences": "strong"
   }

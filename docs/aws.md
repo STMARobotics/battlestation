@@ -64,7 +64,7 @@ It is not run by tests or CI. The caller must confirm the selected table and sta
 
 ## Production cutover
 
-1. Explicitly approve the production release and GitHub environment.
+1. Explicitly approve the production release before pushing `main`.
 2. Deploy from `main` with the repository-specific GitHub OIDC role.
 3. Import only the approved backup with the explicit command above.
 4. Compare counts and checksum and verify public/private views and administrator assignments.

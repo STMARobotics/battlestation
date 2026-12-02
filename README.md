@@ -57,8 +57,8 @@ See [AWS setup and cutover](docs/aws.md).
 ## Hosting and cutover
 
 `npm run test` performs only local verification. It does not sign in to AWS, create resources, move records, change DNS,
-or publish assets. Production deployment is a separate manually reviewed `main` workflow gated by GitHub environment
-approval and the scoped role in [AWS deployment role](docs/aws-deployment-role.md).
+or publish assets. Production deployment is a separate `main` workflow with the scoped role described in
+[AWS deployment role](docs/aws-deployment-role.md).
 
 The sole AWS application address is `battlestation.7028robotics.com`. Authentication is restricted to Google OIDC
 within `stmarobotics.org`; Gmail and external domains are not exceptions. A verified backup, record/checksum

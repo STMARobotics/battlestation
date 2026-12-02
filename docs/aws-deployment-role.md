@@ -5,7 +5,6 @@ Create `battlestation-github-deploy` in account `738044534240`. It owns deployme
 
 - GitHub organization: `STMARobotics` / `32277731`
 - repository: `battlestation` / `1456176347`
-- required GitHub environment: `production`
 - required branch ref: `refs/heads/main`
 - application region: `us-east-2`
 - certificate region: `us-east-1`
@@ -29,7 +28,7 @@ CloudFormation execution role.
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
           "token.actions.githubusercontent.com:sub":
-            "repo:STMARobotics@32277731/battlestation@1456176347:environment:production",
+            "repo:STMARobotics/battlestation:ref:refs/heads/main",
           "token.actions.githubusercontent.com:ref":
             "refs/heads/main"
         }
@@ -39,8 +38,8 @@ CloudFormation execution role.
 }
 ```
 
-This trust permits only the repository's production environment on `main`. The standard validation workflow never
-assumes it. The deployed application has one environment at `battlestation.7028robotics.com`.
+This trust permits only the repository on `main`. The standard validation workflow never assumes it. The deployed
+application has one environment at `battlestation.7028robotics.com`.
 
 ## Deployment policy
 
