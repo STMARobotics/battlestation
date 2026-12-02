@@ -3,30 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "cdk",
+    "service",
+    "ui"
+  ],
   "scripts": {
-    "dev": "node scripts/serve.mjs",
-    "build": "node scripts/build-worker.mjs",
-    "test": "node --test test/*.test.js",
-    "check": "node --check dist/app.js && node --check dist/model.js && node --check worker/onshape-api.js",
-    "build:netlify": "node scripts/build-netlify.mjs",
-    "build:aws": "node scripts/build-aws.mjs",
-    "aws:synth": "node aws/cdk/app.mjs",
-    "aws:check": "node scripts/check-aws-release.mjs",
-    "dev:student": "node scripts/serve-workflow-test.mjs"
-  },
-  "dependencies": {
-    "@netlify/database": "2.0.3",
-    "@netlify/identity": "2.0.1",
-    "@aws-sdk/client-dynamodb": "3.1181.0",
-    "@aws-sdk/client-s3": "3.1181.0",
-    "@aws-sdk/client-ssm": "3.1181.0",
-    "google-auth-library": "11.3.4"
+    "dev": "concurrently -k -n api,ui \"npm run dev --workspace=service\" \"npm run dev --workspace=ui\"",
+    "db:init": "npm run db:init --workspace=service",
+    "typecheck": "npm run typecheck --workspace=service && npm run typecheck --workspace=ui && npm run typecheck --workspace=cdk",
+    "build": "npm run build --workspace=ui && npm run build --workspace=service && npm run build --workspace=cdk",
+    "check": "npm run typecheck && npm run test:unit --workspace=service && npm run test:unit --workspace=ui && npm run test:unit --workspace=cdk",
+    "test": "npm run check && npm run build && npm run cdk:synth",
+    "import:backup": "npm run import:backup --workspace=service --",
+    "cdk:test": "npm run test:unit --workspace=cdk",
+    "cdk:synth": "npm run synth --workspace=cdk",
+    "cdk:diff": "npm run diff --workspace=cdk",
+    "cdk:deploy": "npm run build && npm run deploy --workspace=cdk -- --all",
+    "dev:student": "echo \"Local student playground is replaced by DYNAMODB_ENDPOINT-backed loopback identities.\""
   },
   "devDependencies": {
-    "esbuild": "0.28.2",
-    "aws-cdk-lib": "2.278.0",
-    "constructs": "10.8.1",
-    "aws-cdk": "2.1149.0"
+    "concurrently": "^10.0.6",
+    "prettier": "^3.9.10"
   },
   "engines": {
     "node": ">=24"

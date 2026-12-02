@@ -1,0 +1,18 @@
+{
+  "app": "node --import tsx bin/app.ts",
+  "context": {
+    "appName": "frc7028-manufacturing",
+    "criticality": "low",
+    "googleClientId": "replace-before-deploy.apps.googleusercontent.com",
+    "allowedWorkspace": "stmarobotics.org",
+    "initialAdminEmails": [],
+    "applicationRegion": "us-east-2",
+    "certificateRegion": "us-east-1",
+    "rootDomain": "7028robotics.com",
+    "hostedZoneId": "Z0000000000000",
+    "previewSubdomain": "manufacturing-preview.7028robotics.com",
+    "productionSubdomain": "manufacturing.7028robotics.com",
+    "deploymentStage": "preview",
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

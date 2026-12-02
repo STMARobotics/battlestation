@@ -1,0 +1,62 @@
+name: Review or deploy BattleStation AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Explicit deployment stage
+        type: choice
+        options: [preview, production]
+        default: preview
+      deploy:
+        description: Deploy production after review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  stage-check:
+    if: inputs.stage == 'preview'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test
+      - run: npm run synth --workspace=cdk -- --context deploymentStage=preview
+
+  production:
+    if: inputs.stage == 'production' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    env:
+      AWS_HOSTED_ZONE_ID: ${{ vars.AWS_HOSTED_ZONE_ID }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test
+      - name: Require the reviewed hosted zone before deployment
+        run: |
+          test -n "$AWS_HOSTED_ZONE_ID"
+          test "$AWS_HOSTED_ZONE_ID" != "Z0000000000000"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::738044534240:role/frc7028-manufacturing-github-deploy
+          aws-region: us-east-2
+      - run: aws sts get-caller-identity
+      - run: npm run diff --workspace=cdk -- --context deploymentStage=production
+      - name: Deploy production after explicit review
+        if: inputs.deploy
+        run: npm run deploy --workspace=cdk -- --all --context deploymentStage=production --require-approval never

@@ -24,8 +24,13 @@ The server enforces capacity on student requests, shop requests, batch requests 
 
 My work keeps the student's assignments visible but recommends available work first, including finishing and ready unassigned jobs. Queued assignments state which machine is in use, or which batch operator will cut them. The shared shop display offers an idle machine to one present student at a time. Queue order reflects priority and due dates; it is not a promised start time or a runtime estimate. Starting real work always rechecks shared capacity on the server.
 
-Attendance remains a separate optional connection. Machine state works from shared manufacturing records even while Puncher is unavailable. Shop move requests still require a fresh check-in; ordinary My work requests retain their existing verified-account access.
+Machine state works from shared manufacturing records without a direct attendance integration. Attendance-dependent
+Shop requests fail closed until a separately approved attendance API exists; ordinary My work requests retain their
+verified-account access.
 
 ## Verification
 
-`node --test test/machine-queues.test.js` covers the physical inventory, unit conversion, batch ownership, assignment transfers, per-part review, occupied-machine suggestions, concurrent claims, mixed-stock rejection and machine permissions. The existing import split tests also verify that historical in-progress batches retain their machine occupancy and readiness exceptions.
+`npm run test:unit --workspace=ui` covers the physical inventory, unit conversion, batch ownership, assignment
+transfers, per-part review, occupied-machine suggestions, concurrent claims, mixed-stock rejection, and machine
+permissions. Import split tests also verify that historical in-progress batches retain their machine occupancy and
+readiness exceptions.

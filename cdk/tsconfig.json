@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.base.json",
+  "include": ["bin/**/*.ts", "lib/**/*.ts", "test/**/*.ts"],
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2024"]
+  }
+}

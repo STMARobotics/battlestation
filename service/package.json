@@ -1,0 +1,28 @@
+{
+  "name": "@frc7028/battlestation-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../.env --import tsx src/local.ts",
+    "db:init": "node --env-file-if-exists=../.env --import tsx src/init-local-db.ts",
+    "import:backup": "node --env-file-if-exists=../.env --import tsx src/import-backup.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "vitest run",
+    "build": "esbuild src/lambda.ts --bundle --platform=node --target=node24 --format=esm --minify --sourcemap --outfile=../cdk/.build/lambda/index.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1181.0",
+    "@aws-sdk/client-ssm": "3.1181.0",
+    "@aws-sdk/lib-dynamodb": "3.1181.0",
+    "google-auth-library": "11.3.4"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.161",
+    "@types/node": "^24.19.2",
+    "esbuild": "0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

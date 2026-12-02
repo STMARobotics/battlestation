@@ -1,0 +1,25 @@
+name: Validate BattleStation
+
+on:
+  pull_request:
+  push:
+    branches: [preview, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: battlestation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test
