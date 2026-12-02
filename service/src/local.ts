@@ -5,7 +5,7 @@ import { DynamoBattleStationStore } from "./dynamo-store.js";
 process.env.DYNAMODB_ENDPOINT ??= "http://127.0.0.1:8765";
 process.env.ALLOWED_ORIGIN ??= "http://127.0.0.1:7028";
 process.env.DEPLOYMENT_STAGE ??= "local";
-const tableName = process.env.TABLE_NAME ?? "frc7028-manufacturing-local";
+const tableName = process.env.TABLE_NAME ?? "battlestation-local";
 const port = Number(process.env.API_PORT ?? "7030");
 const store = new DynamoBattleStationStore(tableName, "local");
 const service = createService({

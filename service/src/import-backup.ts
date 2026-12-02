@@ -36,7 +36,7 @@ function options(): Options {
   if (!allowAws && stageValue !== "local") {
     throw new Error("AWS imports require --allow-aws and an explicitly selected stage.");
   }
-  const table = argument("table") ?? "frc7028-manufacturing-local";
+  const table = argument("table") ?? "battlestation-local";
   if (allowAws && argument("table") === undefined) {
     throw new Error("AWS imports require --table <deployed-table-name>.");
   }

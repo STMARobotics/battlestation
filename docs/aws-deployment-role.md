@@ -1,6 +1,6 @@
 # AWS deployment role
 
-Create `frc7028-manufacturing-github-deploy` in account `738044534240`. It owns deployments only for
+Create `battlestation-github-deploy` in account `738044534240`. It owns deployments only for
 `STMARobotics/battlestation`:
 
 - GitHub organization: `STMARobotics` / `32277731`
@@ -125,10 +125,10 @@ available.
 }
 ```
 
-Scope IAM `PassRole` to roles created for the `frc7028-manufacturing` Lambda and CloudFront deployment resources.
+Scope IAM `PassRole` to roles created for the `battlestation` Lambda and CloudFront deployment resources.
 The deployment role does not receive secret read or KMS decrypt permissions. Only the Lambda execution role may read
-SSM `SecureString` values, restricted to `/frc7028-manufacturing/production/google-client-secret` and
-`/frc7028-manufacturing/production/onshape`. Route 53 hosted-zone lookup and record changes apply only to
+SSM `SecureString` values, restricted to `/battlestation/production/google-client-secret` and
+`/battlestation/production/onshape`. Route 53 hosted-zone lookup and record changes apply only to
 `7028robotics.com`; the sole application record is `battlestation.7028robotics.com`.
 
 Google OAuth and Onshape credentials are SSM `SecureString` values, never Secrets Manager.

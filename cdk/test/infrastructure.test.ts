@@ -9,7 +9,7 @@ import { FrontendStack } from "../lib/frontend-stack.js";
 import type { AppConfig } from "../lib/config.js";
 
 const config: AppConfig = {
-  appName: "frc7028-manufacturing",
+  appName: "battlestation",
   criticality: "low",
   googleClientId: "test.apps.googleusercontent.com",
   allowedWorkspace: "stmarobotics.org",
@@ -73,7 +73,7 @@ describe("BattleStation infrastructure", () => {
           DEPLOYMENT_STAGE: "production",
           TABLE_NAME: Match.anyValue(),
           GOOGLE_CLIENT_SECRET_PARAMETER:
-            "/frc7028-manufacturing/production/google-client-secret",
+            "/battlestation/production/google-client-secret",
         }),
       },
     });

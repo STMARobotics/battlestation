@@ -7,7 +7,7 @@ No implementation or verification command creates AWS resources or modifies DNS.
 
 The checked CDK context sets:
 
-- app name: `frc7028-manufacturing`;
+- app name: `battlestation`;
 - root domain: `7028robotics.com`;
 - application hostname: `battlestation.7028robotics.com`;
 - Google domain: `stmarobotics.org`;
@@ -16,8 +16,8 @@ The checked CDK context sets:
 Set the dedicated Google Web client ID and initial administrator accounts in a reviewed CDK invocation; never commit
 the client secret or Onshape credentials. Put OAuth and Onshape server credentials in SSM `SecureString` parameters:
 
-- `/frc7028-manufacturing/production/google-client-secret`
-- `/frc7028-manufacturing/production/onshape`
+- `/battlestation/production/google-client-secret`
+- `/battlestation/production/onshape`
 
 Google OAuth callback URLs are `https://<stage-hostname>/api/auth/callback`.
 

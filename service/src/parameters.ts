@@ -3,7 +3,7 @@ import type { ServiceEnvironment } from "./types.js";
 
 export function parameterReader(
   client: SSMClient,
-  appName = "frc7028-manufacturing",
+  appName = "battlestation",
   stage = process.env.DEPLOYMENT_STAGE ?? "production",
   now = Date.now,
 ): (name: string) => Promise<string> {

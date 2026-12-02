@@ -71,7 +71,7 @@ export function createService(options: ServiceOptions): (request: Request) => Pr
     options.readParameter ??
     parameterReader(
       new SSMClient({ region: process.env.AWS_REGION ?? "us-east-2" }),
-      "frc7028-manufacturing",
+      "battlestation",
       env.STAGE,
     );
   const authentication =

@@ -10,7 +10,7 @@ const env = {
   LEAD_EMAILS: [],
   VIEWER_EMAILS: [],
   GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
-  GOOGLE_CLIENT_SECRET_PARAMETER: "/frc7028-manufacturing/production/google-client-secret",
+  GOOGLE_CLIENT_SECRET_PARAMETER: "/battlestation/production/google-client-secret",
 };
 
 class MemoryStore implements BattleStationStore {

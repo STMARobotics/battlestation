@@ -1,7 +1,7 @@
 {
   "app": "node --import tsx bin/app.ts",
   "context": {
-    "appName": "frc7028-manufacturing",
+    "appName": "battlestation",
     "criticality": "low",
     "googleClientId": "replace-before-deploy.apps.googleusercontent.com",
     "allowedWorkspace": "stmarobotics.org",
