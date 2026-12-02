@@ -26,7 +26,7 @@ const siteFixture = resolve(import.meta.dirname, "fixture-site");
 
 beforeAll(() => {
   mkdirSync(fixture, { recursive: true });
-  writeFileSync(resolve(fixture, "index.mjs"), "export const handler=()=>({statusCode:200})");
+  writeFileSync(resolve(fixture, "index.cjs"), "exports.handler=()=>({statusCode:200})");
   mkdirSync(siteFixture, { recursive: true });
   writeFileSync(resolve(siteFixture, "index.html"), "<!doctype html><title>test</title>");
 });

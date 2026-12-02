@@ -9,7 +9,7 @@
     "import:backup": "node --env-file-if-exists=../.env --import tsx src/import-backup.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "vitest run",
-    "build": "esbuild src/lambda.ts --bundle --platform=node --target=node24 --format=esm --minify --sourcemap --outfile=../cdk/.build/lambda/index.mjs"
+    "build": "rm -f ../cdk/.build/lambda/index.mjs ../cdk/.build/lambda/index.mjs.map ../cdk/.build/lambda/index.js ../cdk/.build/lambda/index.js.map && esbuild lambda.cjs --bundle --platform=node --target=node24 --format=cjs --minify --sourcemap --outfile=../cdk/.build/lambda/index.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "3.1181.0",
