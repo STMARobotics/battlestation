@@ -119,3 +119,19 @@ test('Onshape source picker is admin-only, rejects arbitrary hosts and forwards 
  assert.equal((await create('admin@test')(request('https://evil.example/'))).status,400);assert.equal(calls,0);
  assert.equal((await create('admin@test')(request(url('f')))).status,200);assert.equal(calls,1);
 });
+
+test('Onshape status reports unavailable configuration instead of returning 503',async()=>{
+ const env={ADMIN_EMAILS:'admin@test'};
+ const api=createHostedApi({
+  getEnv:()=>env,
+  getStore:()=>memoryStore(),
+  getUser:async()=>({id:'verified',email:'admin@test',roles:['admin']}),
+  getOnshapeEnv:async()=>{throw new Error('Server secret is not configured.');},
+ });
+ const response=await api(new Request('https://preview.test/api/onshape/status'));
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.configured,false);
+ assert.equal(data.canSelectSource,false);
+ assert.deepEqual(data.missing,['API access key','API secret key','Assembly BOM source']);
+});

@@ -57,8 +57,15 @@ export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env
    if(path.startsWith('/api/onshape/')){
     if(!admin)return reply({error:'Only admins can access the Onshape import.'},403);
     if(request.method!=='GET')return reply({error:'Only read-only BOM requests are supported.'},405);
-    const onshapeEnv=await getOnshapeEnv(env);
-    if(path==='/api/onshape/status'){const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:settings.configured||settings.missing.every(m=>m==='Assembly BOM source'),missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}
+    let onshapeEnv;
+    try{
+     onshapeEnv=await getOnshapeEnv(env);
+    }catch(error){
+     if(path==='/api/onshape/status')return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});
+     console.error('7028 Onshape configuration unavailable:',error?.name||'Error');
+     return reply({error:'The Onshape connection is unavailable. Check the server configuration and retry.'},502);
+    }
+    if(path==='/api/onshape/status'){try{const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:settings.configured||settings.missing.every(m=>m==='Assembly BOM source'),missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}catch(error){console.error('7028 Onshape configuration invalid:',error?.name||'Error');return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});}}
     if(path==='/api/onshape/parts'){
      const sourceUrl=new URL(request.url).searchParams.get('source')||'';
      if(sourceUrl){try{if(sourceUrl.length>3000)throw Error();onshapeSettings({...onshapeEnv,ONSHAPE_SOURCE_URLS:JSON.stringify([sourceUrl])});}catch{return reply({error:'Use an Onshape assembly BOM link on the connected server.'},400);}}

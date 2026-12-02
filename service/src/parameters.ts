@@ -44,5 +44,18 @@ export async function onshapeEnvironment(
       throw new Error("Invalid Onshape server configuration.");
     }
   }
-  return { ...env, ...(parsed as Partial<ServiceEnvironment>) };
+  const normalized = parsed as Partial<ServiceEnvironment>;
+  if (typeof normalized.ONSHAPE_ACCESS_KEY === "string") {
+    normalized.ONSHAPE_ACCESS_KEY = normalized.ONSHAPE_ACCESS_KEY.trim();
+  }
+  if (typeof normalized.ONSHAPE_SECRET_KEY === "string") {
+    normalized.ONSHAPE_SECRET_KEY = normalized.ONSHAPE_SECRET_KEY.trim();
+  }
+  if (typeof normalized.ONSHAPE_BASE_URL === "string") {
+    normalized.ONSHAPE_BASE_URL = normalized.ONSHAPE_BASE_URL.trim();
+  }
+  if (typeof normalized.ONSHAPE_SOURCE_URLS === "string") {
+    normalized.ONSHAPE_SOURCE_URLS = normalized.ONSHAPE_SOURCE_URLS.trim();
+  }
+  return { ...env, ...normalized };
 }
