@@ -42,6 +42,17 @@ test('large workspace transfers round-trip through binary API Gateway events wit
  const bomb=gzipSync('x'.repeat(8000001)).toString('base64');assert.throws(()=>lambdaRequest({rawPath:'/api/workspace',headers:{'Content-Encoding':'gzip'},body:bomb,isBase64Encoded:true,requestContext:{http:{method:'PUT'}}},{ALLOWED_ORIGIN:'https://app.test'}),e=>e.status===413);
 });
 
+test('production synthesis uses its own hostname, storage prefix and secret paths',()=>{
+ const app=new App({outdir:synthesisDirectory()}),{stack}=createManufacturingStacks(app,{...config,stage:'production'});app.synth();
+ const data=Template.fromStack(stack).toJSON();
+ const fn=Object.values(data.Resources).find(r=>r.Type==='AWS::Lambda::Function'&&r.Properties.Handler==='index.handler');
+ assert.equal(fn.Properties.Environment.Variables.ALLOWED_ORIGIN,'https://manufacturing.7028robotics.com');
+ assert.equal(fn.Properties.Environment.Variables.GOOGLE_CLIENT_SECRET_PARAMETER,'/7028-manufacturing/production/google-client-secret');
+ assert.equal(fn.Properties.Environment.Variables.ONSHAPE_PARAMETER,'/7028-manufacturing/production/onshape');
+ assert.match(JSON.stringify(data),/manufacturing\/production\/\*/);
+ assert.doesNotMatch(JSON.stringify(data),/manufacturing-preview|\/7028-manufacturing\/preview\//);
+});
+
 test('optional Puncher connection grants only scoped reads on the existing source and no new source resources',()=>{
  const arn='arn:aws:dynamodb:us-east-2:111111111111:table/puncher-test',app=new App({outdir:synthesisDirectory()}),{stack}=createManufacturingStacks(app,{...config,puncherTableArn:arn});app.synth();const template=Template.fromStack(stack),data=template.toJSON();template.resourceCountIs('AWS::DynamoDB::Table',2);
  const statements=Object.values(data.Resources).filter(r=>r.Type==='AWS::IAM::Policy').flatMap(r=>r.Properties.PolicyDocument.Statement).filter(s=>JSON.stringify(s.Resource).includes('puncher-test'));

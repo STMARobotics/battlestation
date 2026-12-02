@@ -11,6 +11,7 @@
     "build:netlify": "node scripts/build-netlify.mjs",
     "build:aws": "node scripts/build-aws.mjs",
     "aws:synth": "node aws/cdk/app.mjs",
+    "aws:check": "node scripts/check-aws-release.mjs",
     "dev:student": "node scripts/serve-workflow-test.mjs"
   },
   "dependencies": {

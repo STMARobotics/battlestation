@@ -1,6 +1,6 @@
 # BattleStation: AWS hosting and Google sign-in
 
-This is deployment preparation on `preview`. It does not create AWS resources, change DNS, copy live records, or change Netlify's settings. Keep Netlify available until the AWS release is explicitly approved and verified.
+The source repository is [STMARobotics/battlestation](https://github.com/STMARobotics/battlestation). The AWS migration preparation is on `main` at the user's request. Future development still uses `preview`. A push validates the code; it does not create AWS resources, change DNS, copy live records, or change Netlify's settings. Keep Netlify available until the AWS release is explicitly approved and verified.
 
 The design follows the team's [FMEA app](https://github.com/STMARobotics/fmea-app): private S3 frontend behind CloudFront, HTTP API Gateway, Node.js Lambda, Google authorization-code sign-in, DynamoDB sessions and SSM SecureString secrets. BattleStation’s Manufacturing, Prototyping and Design dashboards and server permission rules are shared with the existing adapters. Google sessions are specific to this app; this does not share FMEA cookies, secrets, tables, accounts or integration events.
 
@@ -9,7 +9,7 @@ The design follows the team's [FMEA app](https://github.com/STMARobotics/fmea-ap
 | Preview | `https://manufacturing-preview.7028robotics.com` | Separate preview stack, tables, bucket and `/7028-manufacturing/preview/` parameters |
 | Production | `https://manufacturing.7028robotics.com` | Separate production stack, tables, bucket and `/7028-manufacturing/production/` parameters |
 
-The main app stack defaults to `us-east-2`, as in FMEA. CloudFront's certificate has its own stack in `us-east-1`. Stack names start with `frc7028-manufacturing-`; no FMEA resources are adopted or overwritten.
+The main app stack defaults to `us-east-2`, as in FMEA. CloudFront's certificate has its own stack in `us-east-1`. Stack names start with `frc7028-manufacturing-`; no FMEA resources are adopted or overwritten. Existing stack names and secret paths stay stable despite the BattleStation repository name. Unlike FMEA's automatic main deployment, this repository keeps the explicit manual cutover gate. Its public board remains readable without sign-in; server permissions protect changes.
 
 ## Prepare account configuration
 
@@ -92,7 +92,7 @@ Run the deployment only after the release is authorized. The CDK stacks create n
 
 ## Optional GitHub deployment
 
-`.github/workflows/aws.yml` validates preview/main pushes and pull requests without AWS credentials. Deployment is **manual only**, with the `deploy` input initially false. A production deploy also requires the `main` branch; a preview deploy requires `preview`.
+`.github/workflows/aws.yml` validates preview/main pushes and pull requests without AWS credentials. Open **Actions > BattleStation AWS > Run workflow** in the new repository. A production review or deploy requires the `main` branch; a preview review or deploy requires `preview`. Select the matching stage. Leave `deploy` false to synthesize and review infrastructure changes without deploying them. Selecting true deploys after verification and the infrastructure comparison. Both manual paths require the AWS environment configuration below; ordinary push checks do not.
 
 Create GitHub environments `aws-preview` and `aws-production`. Configure required reviewers and restrict deployment branches before enabling deployment. Set these environment variables separately:
 
@@ -104,7 +104,18 @@ GOOGLE_CLIENT_ID
 ADMIN_EMAILS
 ```
 
-Use GitHub OIDC roles scoped to this repository, the exact GitHub environment and intended stack resources. Do not copy FMEA's deployment-role ARN without its AWS owner's approval. The manual deployment job uses the approved GitHub environment as its release gate, then runs CDK noninteractively. Configure CDK bootstrap permissions for both regions and scope the role to the intended account. This preparation does not configure any repository environment, role trust, secret, reviewer or AWS account permission.
+Use GitHub OIDC roles scoped to the new repository, the exact GitHub environment and intended stack resources. AWS trust must require audience `sts.amazonaws.com` and the corresponding exact subject:
+
+| GitHub environment | OIDC subject | Allowed branch |
+| --- | --- | --- |
+| `aws-preview` | `repo:STMARobotics/battlestation:environment:aws-preview` | `preview` |
+| `aws-production` | `repo:STMARobotics/battlestation:environment:aws-production` | `main` |
+
+An environment-based OIDC subject does not include the branch, so configure the environment's deployment branch restriction as well. Trust for `ryan12274/Manufacturing-app` will not authorize this repository. Do not copy FMEA's deployment-role ARN without its AWS owner's approval.
+
+Before requesting AWS credentials, `npm run aws:check` validates the repository, branch, stage, admin configuration and deployment role's account. The workflow then confirms the actual signed-in account, synthesizes the stacks and runs a template comparison without creating a CloudFormation change set. Only the explicit deploy step changes resources. CDK synthesis also rejects conflicting configured and signed-in account IDs. These checks do not verify OAuth callbacks, secret contents or live permissions; complete those acceptance checks before cutover.
+
+The manual job uses the approved GitHub environment as its release gate, then runs CDK noninteractively if deployment was selected. Configure CDK bootstrap permissions for both regions and scope the role to the intended account. This preparation does not configure any repository environment, role trust, secret, reviewer or AWS account permission.
 
 ## Move team data at cutover
 

@@ -1,5 +1,7 @@
 # Development and release workflow
 
+- The canonical repository is `STMARobotics/battlestation`. On 2026-12-01 the user explicitly requested the AWS migration preparation on `main` for this change. This exception does not authorize creating cloud resources or cutting over production. Future development keeps the default `preview` workflow below.
+
 - Use `preview` for ongoing development and review. Reuse this branch unless the user requests another branch.
 - Keep `main` as the production release branch. Do not commit or push development changes directly to `main`.
 - Default to local implementation and local verification. Push requested shared previews to `preview`.

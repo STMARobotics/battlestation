@@ -1,5 +1,7 @@
 # BattleStation
 
+Source: [STMARobotics/battlestation](https://github.com/STMARobotics/battlestation). AWS hosting follows the team's FMEA architecture; see [AWS setup and cutover](docs/aws.md).
+
 A project management workspace for FRC Team 7028. Manufacturing, Prototyping, and Design are implemented; Assembly and Programming show Under construction. Shop mode opens a dedicated touch-friendly team task display. The Netlify host installs the dependencies listed in package.json.
 
 ## Prototyping workspace
@@ -99,7 +101,7 @@ Run `node scripts/build-worker.mjs`, then `node scripts/serve-workflow-test.mjs`
 
 ## AWS and Google SSO preparation
 
-BattleStation has a separate AWS build for CloudFront/private S3, HTTP API Gateway, Lambda, private versioned workspace snapshots, DynamoDB sessions/revision tracking and Google Workspace SSO. It preserves Manufacturing, Prototyping, Design and the current student move review queue. Run `npm run build:aws` and follow [the AWS setup and cutover guide](docs/aws.md). Production address: `manufacturing.7028robotics.com`; preview: `manufacturing-preview.7028robotics.com`. Deployment is manual and requires AWS/Google account configuration. Netlify remains available during preparation.
+BattleStation has a separate AWS build for CloudFront/private S3, HTTP API Gateway, Lambda, private versioned workspace snapshots, DynamoDB sessions/revision tracking and Google Workspace SSO. It preserves Manufacturing, Prototyping, Design and the current student move review queue. Run `npm run build:aws` and follow [the AWS setup and cutover guide](docs/aws.md). Production address: `manufacturing.7028robotics.com`; preview: `manufacturing-preview.7028robotics.com`. Pushes run verification only. The **BattleStation AWS** workflow can manually review infrastructure changes or deploy the selected stage after repository, branch and account checks. AWS/Google configuration and an explicit cutover are still required. Netlify remains available during preparation.
 
 ## Shop attendance
 
