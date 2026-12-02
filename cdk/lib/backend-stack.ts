@@ -40,7 +40,7 @@ export class BackendStack extends cdk.Stack {
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 256,
-      timeout: cdk.Duration.seconds(15),
+      timeout: cdk.Duration.seconds(60),
       handler: "index.handler",
       code: lambda.Code.fromAsset(
         props.lambdaAssetPath ?? resolve(import.meta.dirname, "../.build/lambda"),

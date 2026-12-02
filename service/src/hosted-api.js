@@ -74,7 +74,7 @@ export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env
     if(path==='/api/onshape/parts'){
      const sourceUrl=new URL(request.url).searchParams.get('source')||'';
      if(sourceUrl){try{if(sourceUrl.length>3000)throw Error();onshapeSettings({...onshapeEnv,ONSHAPE_SOURCE_URLS:JSON.stringify([sourceUrl])});}catch{return reply({error:'Use an Onshape assembly BOM link on the connected server.'},400);}}
-     try{return reply(await readBom(onshapeEnv,fetch,{sourceUrl}));}catch(error){const message=/^(Onshape |Invalid Onshape |Configure |Too many |A matching |BOM )/.test(error.message)?error.message:'The Onshape import could not be read. Check the selected BOM and try again.';return reply({error:message},502);}
+     try{return reply(await readBom(onshapeEnv,fetch,{sourceUrl,timeoutMs:45000}));}catch(error){logHostedError('7028 Onshape BOM read failed:',error);const message=/^(Onshape |Invalid Onshape |Configure |Too many |A matching |BOM )/.test(typeof error?.message==='string'?error.message:'')?error.message:'The Onshape import could not be read. Check the selected BOM and try again.';return reply({error:message},502);}
     }
    }
    if(path==='/api/vendors/wcp/product'){

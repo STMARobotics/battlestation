@@ -67,7 +67,7 @@ describe("BattleStation infrastructure", () => {
       Architectures: ["arm64"],
       Runtime: "nodejs24.x",
       MemorySize: 256,
-      Timeout: 15,
+      Timeout: 60,
       Environment: {
         Variables: Match.objectLike({
           DEPLOYMENT_STAGE: "production",
