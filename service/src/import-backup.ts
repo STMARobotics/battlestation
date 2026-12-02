@@ -4,7 +4,7 @@ import { normalizeAssignments, validWorkspace } from "../../ui/src/model.js";
 
 interface Options {
   file: string;
-  stage: "local" | "preview" | "production";
+  stage: "local" | "production";
   table: string;
   endpoint?: string;
   baseRevision: number;
@@ -20,8 +20,8 @@ function argument(name: string): string | undefined {
 function options(): Options {
   const file = argument("file");
   const stageValue = argument("stage") ?? "local";
-  if (!["local", "preview", "production"].includes(stageValue)) {
-    throw new Error("--stage must be local, preview, or production.");
+  if (!["local", "production"].includes(stageValue)) {
+    throw new Error("--stage must be local or production.");
   }
   if (!file) throw new Error("Pass --file <validated-backup.json>.");
   const baseRevision = Number(argument("base-revision") ?? "0");

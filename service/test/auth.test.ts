@@ -3,18 +3,18 @@ import { googleAuthentication, verifyGoogleClaims } from "../src/auth.js";
 import type { BattleStationStore, OAuthState, SessionIdentity, StoredSession } from "../src/types.js";
 
 const env = {
-  STAGE: "preview" as const,
-  ALLOWED_ORIGIN: "https://manufacturing-preview.7028robotics.com",
+  STAGE: "production" as const,
+  ALLOWED_ORIGIN: "https://battlestation.7028robotics.com",
   ALLOWED_DOMAIN: "stmarobotics.org",
-  ADMIN_EMAILS: ["approved@gmail.com"],
+  ADMIN_EMAILS: [],
   LEAD_EMAILS: [],
   VIEWER_EMAILS: [],
   GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
-  GOOGLE_CLIENT_SECRET_PARAMETER: "/frc7028-manufacturing/preview/google-client-secret",
+  GOOGLE_CLIENT_SECRET_PARAMETER: "/frc7028-manufacturing/production/google-client-secret",
 };
 
 class MemoryStore implements BattleStationStore {
-  stage = "preview";
+  stage = "production";
   sessions = new Map<string, StoredSession>();
   oauth = new Map<string, OAuthState>();
   async loadWorkspace() { return null; }
@@ -44,17 +44,10 @@ const claims = (nonce: string) => ({
 });
 
 describe("Google authentication", () => {
-  it("validates Workspace and configured Gmail exceptions but rejects lookalikes", () => {
+  it("accepts only stmarobotics.org Workspace identities", () => {
     expect(verifyGoogleClaims(claims("nonce"), env, "nonce").email).toBe(
       "member@stmarobotics.org",
     );
-    expect(
-      verifyGoogleClaims(
-        { ...claims("nonce"), email: "approved@gmail.com", hd: undefined },
-        env,
-        "nonce",
-      ).email,
-    ).toBe("approved@gmail.com");
     expect(() =>
       verifyGoogleClaims(
         { ...claims("nonce"), email: "other@gmail.com", hd: undefined },

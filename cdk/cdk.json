@@ -10,9 +10,7 @@
     "certificateRegion": "us-east-1",
     "rootDomain": "7028robotics.com",
     "hostedZoneId": "Z0000000000000",
-    "previewSubdomain": "manufacturing-preview.7028robotics.com",
-    "productionSubdomain": "manufacturing.7028robotics.com",
-    "deploymentStage": "preview",
+    "subdomain": "battlestation.7028robotics.com",
     "@aws-cdk/core:defaultCrossStackReferences": "strong"
   }
 }

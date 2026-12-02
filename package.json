@@ -19,8 +19,7 @@
     "cdk:test": "npm run test:unit --workspace=cdk",
     "cdk:synth": "npm run synth --workspace=cdk",
     "cdk:diff": "npm run diff --workspace=cdk",
-    "cdk:deploy": "npm run build && npm run deploy --workspace=cdk -- --all",
-    "dev:student": "echo \"Local student playground is replaced by DYNAMODB_ENDPOINT-backed loopback identities.\""
+    "cdk:deploy": "npm run build && npm run deploy --workspace=cdk -- --all"
   },
   "devDependencies": {
     "concurrently": "^10.0.6",

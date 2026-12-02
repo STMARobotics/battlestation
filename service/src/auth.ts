@@ -17,10 +17,6 @@ function equal(left: unknown, right: unknown): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function emailList(values: string[]): Set<string> {
-  return new Set(values.map((value) => value.trim().toLowerCase()).filter(Boolean));
-}
-
 export function verifyGoogleClaims(
   payload: Record<string, unknown> | undefined,
   env: ServiceEnvironment,
@@ -32,8 +28,6 @@ export function verifyGoogleClaims(
   const workspace =
     payload?.hd === env.ALLOWED_DOMAIN &&
     email.endsWith(`@${env.ALLOWED_DOMAIN}`);
-  const approvedException =
-    email.endsWith("@gmail.com") && emailList(env.ADMIN_EMAILS).has(email);
   if (
     !payload ||
     typeof payload.sub !== "string" ||
@@ -46,7 +40,7 @@ export function verifyGoogleClaims(
     !Number.isFinite(payload.exp) ||
     Number(payload.exp) <= now / 1000 ||
     !equal(payload.nonce, nonce) ||
-    (!workspace && !approvedException)
+    !workspace
   ) {
     throw new Error("Google identity could not be verified.");
   }
@@ -135,10 +129,8 @@ export function googleAuthentication(options: {
     ) {
       return null;
     }
-    const email = saved.identity.email;
     if (
-      saved.identity.hostedDomain !== env.ALLOWED_DOMAIN &&
-      !(email.endsWith("@gmail.com") && emailList(env.ADMIN_EMAILS).has(email))
+      saved.identity.hostedDomain !== env.ALLOWED_DOMAIN
     ) {
       return null;
     }

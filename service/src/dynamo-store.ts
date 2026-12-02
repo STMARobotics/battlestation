@@ -19,7 +19,7 @@ import type {
 export const MAX_WORKSPACE_BYTES = 8_000_000;
 export const MAX_WORKSPACE_CHUNKS = 48;
 const CHUNK_BYTES = 180_000;
-const STAGE_PATTERN = /^(preview|production|local)$/;
+const STAGE_PATTERN = /^(production|local)$/;
 
 function createDocumentClient(): DynamoDBDocumentClient {
   const endpoint = process.env.DYNAMODB_ENDPOINT;

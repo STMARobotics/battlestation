@@ -17,7 +17,7 @@ const csv = (value: string | undefined) =>
 
 export function environment(source: NodeJS.ProcessEnv = process.env): ServiceEnvironment {
   const stage = source.DEPLOYMENT_STAGE ?? "local";
-  if (!["local", "preview", "production"].includes(stage)) {
+  if (!["local", "production"].includes(stage)) {
     throw new Error("Choose an explicit deployment stage.");
   }
   const allowedOrigin = source.ALLOWED_ORIGIN ?? "http://127.0.0.1:7028";

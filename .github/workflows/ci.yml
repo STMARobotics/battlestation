@@ -3,7 +3,9 @@ name: Validate BattleStation
 on:
   pull_request:
   push:
-    branches: [preview, main]
+    branches:
+      - preview
+      - main
 
 permissions:
   contents: read
@@ -14,12 +16,21 @@ concurrency:
 
 jobs:
   validate:
+    name: Build, Test, and Synthesize
     runs-on: ubuntu-24.04
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm run test
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build, Test, and Synthesize
+        run: npm test

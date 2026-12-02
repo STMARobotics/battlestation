@@ -18,8 +18,8 @@ const config: AppConfig = {
   certificateRegion: "us-east-1",
   rootDomain: "7028robotics.com",
   hostedZoneId: "ZTESTZONE",
-  deploymentStage: "preview",
-  subdomain: "manufacturing-preview.7028robotics.com",
+  deploymentStage: "production",
+  subdomain: "battlestation.7028robotics.com",
 };
 const fixture = resolve(import.meta.dirname, "fixture-lambda");
 const siteFixture = resolve(import.meta.dirname, "fixture-site");
@@ -70,10 +70,10 @@ describe("BattleStation infrastructure", () => {
       Timeout: 15,
       Environment: {
         Variables: Match.objectLike({
-          DEPLOYMENT_STAGE: "preview",
+          DEPLOYMENT_STAGE: "production",
           TABLE_NAME: Match.anyValue(),
           GOOGLE_CLIENT_SECRET_PARAMETER:
-            "/frc7028-manufacturing/preview/google-client-secret",
+            "/frc7028-manufacturing/production/google-client-secret",
         }),
       },
     });

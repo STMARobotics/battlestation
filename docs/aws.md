@@ -9,16 +9,15 @@ The checked CDK context sets:
 
 - app name: `frc7028-manufacturing`;
 - root domain: `7028robotics.com`;
-- preview hostname: `manufacturing-preview.7028robotics.com`;
-- production hostname: `manufacturing.7028robotics.com`;
+- application hostname: `battlestation.7028robotics.com`;
 - Google domain: `stmarobotics.org`;
-- stage: explicitly `preview` or `production`.
+- stage: `production`.
 
 Set the dedicated Google Web client ID and initial administrator accounts in a reviewed CDK invocation; never commit
 the client secret or Onshape credentials. Put OAuth and Onshape server credentials in SSM `SecureString` parameters:
 
-- `/frc7028-manufacturing/<stage>/google-client-secret`
-- `/frc7028-manufacturing/<stage>/onshape`
+- `/frc7028-manufacturing/production/google-client-secret`
+- `/frc7028-manufacturing/production/onshape`
 
 Google OAuth callback URLs are `https://<stage-hostname>/api/auth/callback`.
 
@@ -38,7 +37,7 @@ The standard CI workflow never signs in to AWS. Review the synthesized infrastru
 
 1. An existing administrator downloads and checks a complete backup. Keep a separately stored recovery copy.
 2. Pause edits for the final transfer window.
-3. Import the checked backup into an isolated local or approved preview table:
+3. Import the checked backup into an isolated local table:
 
    ```sh
    npm run import:backup -- --file ./verified-backup.json --dry-run

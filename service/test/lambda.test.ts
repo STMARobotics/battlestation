@@ -25,10 +25,10 @@ describe("Lambda HTTP conversion", () => {
         cookies: ["one=1", "two=2"],
         rawQueryString: "source=app",
       }),
-      "https://manufacturing-preview.7028robotics.com",
+      "https://battlestation.7028robotics.com",
     );
     expect(request.url).toBe(
-      "https://manufacturing-preview.7028robotics.com/api/workspace?source=app",
+      "https://battlestation.7028robotics.com/api/workspace?source=app",
     );
     expect(request.headers.get("cookie")).toBe("one=1; two=2");
     expect(request.headers.get("oai-authenticated-user-email")).toBeNull();

@@ -60,5 +60,6 @@ See [AWS setup and cutover](docs/aws.md).
 or publish assets. Production deployment is a separate manually reviewed `main` workflow gated by GitHub environment
 approval and the scoped role in [AWS deployment role](docs/aws-deployment-role.md).
 
-The AWS addresses are `manufacturing-preview.7028robotics.com` and `manufacturing.7028robotics.com`. A verified backup,
-isolated preview import, record/checksum comparison, and explicit production approval are required before cutover.
+The sole AWS application address is `battlestation.7028robotics.com`. Authentication is restricted to Google OIDC
+within `stmarobotics.org`; Gmail and external domains are not exceptions. A verified backup, record/checksum
+comparison, and explicit production approval are required before cutover.

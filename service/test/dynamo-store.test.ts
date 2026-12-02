@@ -86,7 +86,7 @@ const fixture = () => {
   const client = new MemoryDocumentClient();
   const store = new DynamoBattleStationStore(
     "unit-test",
-    "preview",
+    "production",
     client as never,
   );
   return { client, store };
@@ -106,7 +106,7 @@ describe("Dynamo workspace store", () => {
   it("rejects stale concurrent pointer updates without replacing the winner", async () => {
     const { client, store } = fixture();
     await store.saveWorkspace(0, JSON.stringify({ value: "first" }));
-    const second = new DynamoBattleStationStore("unit-test", "preview", client as never);
+    const second = new DynamoBattleStationStore("unit-test", "production", client as never);
     await expect(store.saveWorkspace(1, JSON.stringify({ value: "winner" }))).resolves.toBeTruthy();
     await expect(
       second.saveWorkspace(1, JSON.stringify({ value: "stale" })),
@@ -128,7 +128,7 @@ describe("Dynamo workspace store", () => {
     const { client, store } = fixture();
     await store.saveWorkspace(0, JSON.stringify({ value: "valid" }));
     const pointer = [...client.items.values()].find((item) => item.sk === "POINTER")!;
-    pointer.stage = "production";
+    pointer.stage = "preview";
     await expect(store.loadWorkspace()).rejects.toThrow(/pointer|chunks|corrupt/i);
   });
 

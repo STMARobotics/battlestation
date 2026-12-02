@@ -1,7 +1,7 @@
 import type { App } from "aws-cdk-lib";
 
 export interface AppConfig {
-  appName: "frc7028-manufacturing";
+  appName: "battlestation";
   criticality: "low";
   googleClientId: string;
   allowedWorkspace: "stmarobotics.org";
@@ -10,7 +10,7 @@ export interface AppConfig {
   certificateRegion: "us-east-1";
   rootDomain: "7028robotics.com";
   hostedZoneId: string;
-  deploymentStage: "preview" | "production";
+  deploymentStage: "production";
   subdomain: string;
 }
 
@@ -23,10 +23,6 @@ function required(app: App, name: string): string {
 }
 
 export function loadConfig(app: App): AppConfig {
-  const stage = required(app, "deploymentStage");
-  if (stage !== "preview" && stage !== "production") {
-    throw new Error('deploymentStage must be "preview" or "production".');
-  }
   if (
     required(app, "applicationRegion") !== "us-east-2" ||
     required(app, "certificateRegion") !== "us-east-1"
@@ -47,12 +43,12 @@ export function loadConfig(app: App): AppConfig {
     throw new Error("initialAdminEmails must be an array of valid email addresses.");
   }
   const rootDomain = required(app, "rootDomain");
-  const subdomain = required(
-    app,
-    stage === "production" ? "productionSubdomain" : "previewSubdomain",
-  );
+  const subdomain = required(app, "subdomain");
   if (subdomain === rootDomain || !subdomain.endsWith(`.${rootDomain}`)) {
-    throw new Error("The stage hostname must be below rootDomain.");
+    throw new Error("The application hostname must be below rootDomain.");
+  }
+  if (subdomain !== "battlestation.7028robotics.com") {
+    throw new Error("The application hostname must be battlestation.7028robotics.com.");
   }
   const googleClientId = required(app, "googleClientId");
   if (!googleClientId.endsWith(".apps.googleusercontent.com")) {
@@ -64,7 +60,7 @@ export function loadConfig(app: App): AppConfig {
       ? String(app.node.tryGetContext("hostedZoneId")).trim()
       : "Z0000000000000");
   return {
-    appName: "frc7028-manufacturing",
+    appName: "battlestation",
     criticality: "low",
     googleClientId,
     allowedWorkspace: "stmarobotics.org",
@@ -73,7 +69,7 @@ export function loadConfig(app: App): AppConfig {
     certificateRegion: "us-east-1",
     rootDomain: "7028robotics.com",
     hostedZoneId,
-    deploymentStage: stage,
+    deploymentStage: "production",
     subdomain,
   };
 }

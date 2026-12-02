@@ -8,7 +8,7 @@ import { FrontendStack } from "../lib/frontend-stack.js";
 const app = new cdk.App();
 const config = loadConfig(app);
 const account = process.env.CDK_DEFAULT_ACCOUNT ?? "738044534240";
-const name = `${config.appName}-${config.deploymentStage}`;
+const name = config.appName;
 const backend = new BackendStack(app, `${name}-backend`, {
   config,
   env: { account, region: config.applicationRegion },
@@ -30,5 +30,4 @@ const frontend = new FrontendStack(app, `${name}-frontend`, {
 });
 frontend.addStackDependency(backend);
 frontend.addStackDependency(certificate);
-cdk.Tags.of(app).add("Application", config.appName);
-cdk.Tags.of(app).add("Stage", config.deploymentStage);
+cdk.Tags.of(app).add("AppName", config.appName);

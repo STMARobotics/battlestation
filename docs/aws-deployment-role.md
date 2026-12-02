@@ -40,7 +40,7 @@ CloudFormation execution role.
 ```
 
 This trust permits only the repository's production environment on `main`. The standard validation workflow never
-assumes it. Ordinary implementation remains on `preview`.
+assumes it. The deployed application has one environment at `battlestation.7028robotics.com`.
 
 ## Deployment policy
 
@@ -69,10 +69,6 @@ available.
         "route53:GetHostedZone",
         "route53:ListHostedZones",
         "route53:ChangeResourceRecordSets",
-        "ssm:GetParameter",
-        "ssm:GetParameters",
-        "ssm:GetParametersByPath",
-        "kms:Decrypt",
         "kms:DescribeKey",
         "kms:Encrypt",
         "kms:GenerateDataKey",
@@ -130,10 +126,10 @@ available.
 ```
 
 Scope IAM `PassRole` to roles created for the `frc7028-manufacturing` Lambda and CloudFront deployment resources.
-Restrict SSM resource ARNs to `/frc7028-manufacturing/preview/*` or
-`/frc7028-manufacturing/production/*` for the selected release. Route 53 hosted-zone lookup and record changes apply
-only to `7028robotics.com`; the optional stage records are
-`manufacturing-preview.7028robotics.com` and `manufacturing.7028robotics.com`.
+The deployment role does not receive secret read or KMS decrypt permissions. Only the Lambda execution role may read
+SSM `SecureString` values, restricted to `/frc7028-manufacturing/production/google-client-secret` and
+`/frc7028-manufacturing/production/onshape`. Route 53 hosted-zone lookup and record changes apply only to
+`7028robotics.com`; the sole application record is `battlestation.7028robotics.com`.
 
 Google OAuth and Onshape credentials are SSM `SecureString` values, never Secrets Manager.
 
