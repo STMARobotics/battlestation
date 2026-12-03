@@ -42,7 +42,7 @@ function appearanceUrl(target,source){
  url.searchParams.set('includeComputedProperties','false');url.searchParams.set('thumbnail','false');
  return url;
 }
-async function readOnshapeJson(url,env,fetcher,signal,limit){
+export async function readOnshapeJson(url,env,fetcher,signal,limit){
  const response=await fetcher(url,{method:'GET',headers:await onshapeHeaders(url,env),redirect:'manual',signal});
  if(!response.ok){const message=response.status===401||response.status===403?'Onshape rejected the credentials or source-document permissions.':response.status===429?'Onshape rate limit reached. Try again later.':'Onshape could not read a configured source (HTTP '+response.status+').';throw Object.assign(new Error(message),{status:response.status});}
  if(Number(response.headers.get('Content-Length'))>limit)throw new Error('Onshape response is too large. Narrow the configured source.');

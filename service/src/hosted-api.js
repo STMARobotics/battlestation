@@ -1,6 +1,7 @@
 import {workspaceApi} from './workspace-api.js';
 import {accessSettings,adminAccessApi} from './admin-access.js';
 import {onshapeSettings,onshapeSourceOptions,readOnshapeParts} from './onshape-api.js';
+import {readOnshapeLibrary,onshapeLibraryConnection} from './onshape-library.js';
 import {wcpProductData} from './vendors.js';
 import {vendorProductData} from '../../ui/src/vendor-catalog.js';
 
@@ -21,7 +22,7 @@ export function publicBoard(w){
   parts:w.parts.filter(p=>active.has(p.projectId)).map(p=>({...Object.fromEntries(partFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),notes:'',cad:'',instructions:'',history:[],...(p.moveRequest?{pendingMoveTo:p.moveRequest.to}:{}),...(p.approval?{approval:{status:p.approval.status,reviewedBy:'Admin',...(p.approval.reviewedAt?{reviewedAt:p.approval.reviewedAt}:{})}}:{})})),
   cots:w.cots.filter(p=>active.has(p.projectId)).map(p=>({...Object.fromEntries(cotsFields.filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),reference:'',notes:''}))};
 }
-export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env=>env,readBom=readOnshapeParts,readVendor=wcpProductData,readCatalog=vendorProductData}){
+export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env=>env,readBom=readOnshapeParts,readLibrary=readOnshapeLibrary,readVendor=wcpProductData,readCatalog=vendorProductData}){
  return async request=>{
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
   const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -70,7 +71,15 @@ export function createHostedApi({getUser,getStore,getEnv,getOnshapeEnv=async env
      if(path==='/api/onshape/status')return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});
      return reply({error:'The Onshape connection is unavailable. Check the server configuration and retry.'},502);
     }
-    if(path==='/api/onshape/status'){try{const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:settings.configured||settings.missing.every(m=>m==='Assembly BOM source'),missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}catch(error){logHostedError('7028 Onshape configuration invalid:',error);return reply({configured:false,canSelectSource:false,missing:['API access key','API secret key','Assembly BOM source'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});}}
+    if(path==='/api/onshape/status'){
+     let canBrowseLibrary=false;try{canBrowseLibrary=onshapeLibraryConnection(onshapeEnv).available;}catch{}
+     try{const settings=onshapeSettings(onshapeEnv);return reply({configured:settings.configured,canSelectSource:canBrowseLibrary,canBrowseLibrary,missing:settings.missing,mode:'bom',readOnly:true,sourceCount:settings.sources?.length||0,sources:onshapeSourceOptions(settings)});}catch(error){logHostedError('7028 Onshape configuration invalid:',error);return reply({configured:false,canSelectSource:canBrowseLibrary,canBrowseLibrary,missing:canBrowseLibrary?['Default BOM links']:['API access key','API secret key'],mode:'bom',readOnly:true,sourceCount:0,sources:[]});}
+    }
+    if(['/api/onshape/library','/api/onshape/library/workspaces','/api/onshape/library/assemblies'].includes(path)){
+     const query=new URL(request.url).searchParams,kind=path.endsWith('/workspaces')?'workspaces':path.endsWith('/assemblies')?'assemblies':'documents';
+     try{return reply(await readLibrary(onshapeEnv,{kind,scope:query.get('scope')||'mine',query:query.get('q')||'',offset:Number(query.get('offset')||0),documentId:query.get('document')||'',workspaceId:query.get('workspace')||''}));}
+     catch(error){const message=/^Onshape |^Choose a valid Onshape |^Invalid Onshape /.test(error?.message||'')?error.message:'The Onshape library could not be loaded. Try again or paste an assembly BOM link.';return reply({error:message},error.status===400?400:502);}
+    }
     if(path==='/api/onshape/parts'){
      const sourceUrl=new URL(request.url).searchParams.get('source')||'';
      if(sourceUrl){try{if(sourceUrl.length>3000)throw Error();onshapeSettings({...onshapeEnv,ONSHAPE_SOURCE_URLS:JSON.stringify([sourceUrl])});}catch{return reply({error:'Use an Onshape assembly BOM link on the connected server.'},400);}}

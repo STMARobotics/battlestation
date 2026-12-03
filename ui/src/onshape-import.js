@@ -1,4 +1,5 @@
 import {applyImportSubsystems} from './subsystem-rules.js';
+import {projectScope,mergeProject} from './projects.js';
 // Shared by the browser importer and the server API. No credentials belong here.
 import {partColorHex,generalizePartColor,isPartColor} from './part-colors.js';
 export function bomSourceIdentity(key){try{const value=JSON.parse(key);return Array.isArray(value)&&['bom','bom-cots'].includes(value[0])&&value.length>=7?JSON.stringify(value.slice(1,7)):'';}catch{return '';}}
@@ -7,6 +8,11 @@ export function selectedBom(data,selectedKeys=null){
  const selected=new Set(selectedKeys);return {...data,parts:data.parts.filter(p=>selected.has(p.key)),cots:(data.cots||[]).filter(p=>selected.has(p.key)),partial:true};
 }
 export const PART_PREFIX='7028';
+export function mergeOnshapeImportProject(workspace,data,projectId,idFactory){
+ if(!workspace.projects?.some(p=>p.id===projectId&&!p.archived))throw Error('Choose an active destination project for this import.');
+ const result=mergeOnshapeBom(projectScope(workspace,projectId),{...data,projectId},idFactory);
+ return {...result,workspace:mergeProject(workspace,result.workspace,projectId)};
+}
 const clean=value=>typeof value==='string'?value.trim().slice(0,500):'';
 const usableBomValue=value=>!!value&&!/^(n\/?a|null|none|undefined|-)$/i.test(value);
 export function mapOnshapeBom(bom,source){

@@ -42,6 +42,21 @@ Behavior tests run against the same shared service and in-memory storage contrac
 snapshots, conditional revision conflicts, unpublished chunks, corruption rejection, TTL records, and one-time OAuth
 state.
 
+## Onshape imports
+
+Admins open **Admin > Manage > Onshape import** and choose the destination project for each import. They can browse
+or search the connected Onshape API account's documents, choose a workspace and assembly BOM, then select the rows
+to import. A pasted assembly BOM link is also supported. Different documents can feed the same project, and the same
+document can be imported into different projects. Changing the destination rebuilds the preview with that project's
+subsystem assignments. Existing progress and purchasing records remain with their original project.
+
+The library reflects the account that owns the server's Onshape API keys, not the user's Google sign-in. That account
+must have read access to the source document. Default BOM links are optional when selecting a source interactively.
+Library browsing uses admin-only, read-only document, workspace and assembly metadata requests. Only the chosen
+assembly BOM supplies imported parts; no CAD writes or document-wide geometry scans are performed. Metadata is loaded
+on demand in bounded pages and cached on the server for 30 seconds. Automatic import continues to use only the last
+confirmed source, project and row selection while that browser remains open.
+
 ## Backup import
 
 Backups remain version 1 with additive schema version 2 and can be safely normalized by the service:
