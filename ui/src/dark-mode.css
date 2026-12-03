@@ -24,7 +24,7 @@
  --chart-actual:#e6b800;--chart-actual-border:#ffe2a1;--chart-done:#40cb94;--focus:#a8c8ff
 }
 :root[data-theme] body{background:var(--page);color:var(--ink)}
-:root[data-theme] .shop-mode{background:var(--shop-page);color:var(--ink)}
+:root[data-theme] .shop-mode{background:var(--page);color:var(--ink)}
 :root[data-theme] :is(.app-header,.content-panel,.shop-card,.prototype-card,.prototype-empty,.admin-section,.project-tile,.vendor-order,.auth-card,.construction,.machine-card,.student-task,.completion-panel,.overview-timeline,.overview-subsystems,.overview-attention,.overview-metrics>div,dialog,.card-menu>label,.tools-list,.gantt-label){background:var(--surface);color:var(--ink);border-color:var(--separator);box-shadow:none}
 :root[data-theme] :is(input,select,textarea,.secondary,.search,.cots-cart-button){background:var(--field);color:var(--ink);border-color:var(--control-border)}
 :root[data-theme] :is(input,select,textarea)::placeholder{color:var(--ink-secondary);opacity:1}
@@ -51,9 +51,6 @@
 :root[data-theme] .form-grid .blocked-field{background:var(--surface-alt);color:var(--ink)}
 :root[data-theme] .danger{color:var(--danger-ink)}
 :root[data-theme] .worker-choices .selected{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
-/* Transparent vendor artwork needs a consistent backplate in either theme. */
-:root[data-theme] .vendor-identity .vendor-logo{background:#fff;border:1px solid #8597b0;border-radius:4px;padding:5px;box-sizing:content-box}
-:root[data-theme] .vendor-identity .vendor-logo.on-dark{background:#101b48;border-color:#8597bd}
 :root[data-theme] .status{background:var(--neutral-bg);color:var(--neutral-ink)}
 :root[data-theme] :is(.status.complete,.presence-label,.machine-availability.available){background:var(--success-bg);color:var(--success-ink)}
 :root[data-theme] :is(.presence-label.offline,.machine-availability.busy,.machine-wait-note,.priority-tag,.sample-label,.pending-move-tag,.move-notice,.exception-badge){background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-ink)}
@@ -91,11 +88,5 @@
 :root[data-theme] .subsystem-progress-row progress::-webkit-progress-value{background:var(--chart-done)}
 :root[data-theme] .subsystem-progress-row progress::-moz-progress-bar{background:var(--chart-done)}
 :root[data-theme] .admin-overview-tabs .active{background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg)}
-/* The shop header keeps a navy surface in either theme. */
-:root[data-theme] .shop-mode .shop-controls{background:#101b48;color:#fff}
-:root[data-theme] .shop-mode .shop-controls button{background:#1c2d60;color:#fff;border-color:#8597bd}
-:root[data-theme] .shop-mode .shop-controls button.selected{background:#ffd400;color:#101b48;border-color:#ffd400}
-:root[data-theme] .shop-mode .shop-controls select{background:var(--field);color:var(--ink);border-color:var(--control-border)}
-:root[data-theme] .shop-mode .shop-controls button:focus-visible{outline-color:#b6d3ff}
 :root[data-theme=dark] .app-header .header-context :is(select,option:checked){background:var(--field);color:var(--ink)}
 :root[data-theme=dark] dialog::backdrop{background:#0009}
